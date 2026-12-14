@@ -1,3 +1,5 @@
+import { fetchBitrecipes, importedBitrecipeIds } from '@/db/bitrecipe-queries';
+import type { BitRecipe } from '@/lib/bitrecipe';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -38,6 +40,17 @@ export default function CustomHubScreen() {
   const [customs, setCustoms] = useState<Food[]>([]);
   const [loading, setLoading] = useState(true);
   const [logging, setLogging] = useState<string | null>(null);
+  const [bit, setBit] = useState<{ status: 'idle' } | { status: 'loading' } | { status: 'done'; list: BitRecipe[]; have: Set<string> } | { status: 'error'; message: string }>({ status: 'idle' });
+
+  const loadBitrecipe = async () => {
+    setBit({ status: 'loading' });
+    try {
+      const [list, have] = await Promise.all([fetchBitrecipes(), importedBitrecipeIds()]);
+      setBit({ status: 'done', list, have });
+    } catch (e) {
+      setBit({ status: 'error', message: e instanceof Error ? e.message : String(e) });
+    }
+  };
 
   const refresh = useCallback(async () => {
     if (!ready) return;
@@ -113,6 +126,39 @@ export default function CustomHubScreen() {
         </Note>
       ) : (
         recipes.map((f) => <FoodRow key={f.id} food={f} busy={logging === f.id} onLog={logOne} />)
+      )}
+
+      <Label>FROM BITRECIPE</Label>
+      {bit.status === 'idle' ? (
+        <MenuRow
+          icon="◇"
+          name="Show my bitrecipe recipes"
+          sub="Everything saved in bitrecipe on your 128bit account"
+          onPress={() => void loadBitrecipe()}
+        />
+      ) : bit.status === 'loading' ? (
+        <PixelSpinner color={colors.accent} style={{ marginVertical: 12 }} />
+      ) : bit.status === 'error' ? (
+        <>
+          <Note>{bit.message}</Note>
+          {/sign in/i.test(bit.message) ? (
+            <MenuRow icon="⇄" name="Sign in to your 128bit account" sub="Settings → 128bit family" onPress={() => router.push('/settings/family')} />
+          ) : (
+            <MenuRow icon="↻" name="Try again" sub="Needs a connection" onPress={() => void loadBitrecipe()} />
+          )}
+        </>
+      ) : bit.list.length === 0 ? (
+        <Note>No recipes saved in bitrecipe on this account yet.</Note>
+      ) : (
+        bit.list.map((r) => (
+          <MenuRow
+            key={r.id}
+            icon={bit.have.has(r.id) ? '✓' : '◇'}
+            name={r.title}
+            sub={`${r.servings} ${r.servingsLabel}${r.nutrition && !r.nutritionStale ? ` · ${Math.round(r.nutrition.calories)} kcal each` : ''}${bit.have.has(r.id) ? ' · in bitfit' : ''}`}
+            onPress={() => router.push({ pathname: '/fuel/bitrecipe', params: { id: r.id } })}
+          />
+        ))
       )}
 
       <Label>MY FOODS</Label>

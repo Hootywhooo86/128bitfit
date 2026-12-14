@@ -6,6 +6,7 @@ import {
   eq,
   gte,
   lt,
+  lte,
   ne,
   sql,
   inArray,
@@ -14,12 +15,14 @@ import { db } from '../client';
 import { newId } from '../id';
 import { getDefaultRestSeconds } from '../rest-settings';
 import { resolveSetSeed, type LastPerformance } from '@/lib/set-prefill';
+import { suggestNext, type Suggestion } from '@/lib/progression';
 import { repeatPlan } from '@/lib/repeat-workout';
 import { trackFor } from '@/lib/track-mode';
 import { getTrackPrefs } from '../track-prefs';
 import { mirrorWorkout, mirrorWorkoutRemoved } from '@/lib/health/mirror';
 import {
   exercises,
+  routineExercises,
   sessionExercises,
   sets,
   workoutSessions,
@@ -45,6 +48,8 @@ export type SessionExerciseWithMeta = SessionExercise & {
   sets: WorkoutSet[];
   /** What was lifted the last time this exercise was completed, for the UI hint. */
   lastPerformance: LastPerformance | null;
+  /** What to try this time, from the last few sessions. Null with no history. */
+  suggestion: Suggestion | null;
 };
 
 export type ActiveWorkout = {
@@ -108,11 +113,18 @@ export async function loadActiveWorkout(sessionId: string): Promise<ActiveWorkou
   // used to cost dozens of round trips before the first row drew.
   const seIds = seRows.map((r) => r.id);
   const exerciseIds = [...new Set(seRows.map((r) => r.exerciseId))];
-  const [setRows, bests, lasts] = await Promise.all([
+  const [setRows, bests, histories, targets] = await Promise.all([
     db.select().from(sets).where(inArray(sets.sessionExerciseId, seIds)).orderBy(asc(sets.setIndex)),
     bestWorkingWeights(exerciseIds, sessionId),
-    lastPerformances(exerciseIds, sessionId),
+    recentPerformances(exerciseIds, sessionId),
+    session.routineId
+      ? db
+          .select({ exerciseId: routineExercises.exerciseId, targetReps: routineExercises.targetReps })
+          .from(routineExercises)
+          .where(eq(routineExercises.routineId, session.routineId))
+      : Promise.resolve([] as { exerciseId: string; targetReps: number | null }[]),
   ]);
+  const targetReps = new Map(targets.map((t) => [t.exerciseId, t.targetReps]));
 
   const setsBySe = new Map<string, WorkoutSet[]>();
   for (const row of setRows) {
@@ -146,7 +158,12 @@ export async function loadActiveWorkout(sessionId: string): Promise<ActiveWorkou
       category: se.category,
       best: bests.get(se.exerciseId) ?? null,
       sets: setsBySe.get(se.id) ?? [],
-      lastPerformance: lasts.get(se.exerciseId) ?? null,
+      lastPerformance: histories.get(se.exerciseId)?.[0] ?? null,
+      suggestion: suggestNext({
+        history: histories.get(se.exerciseId) ?? [],
+        targetReps: targetReps.get(se.exerciseId) ?? null,
+        equipment: se.equipment,
+      }),
     };
   });
 
@@ -196,19 +213,23 @@ async function bestWorkingWeights(
 }
 
 /**
- * getLastPerformance for many exercises at once: the most recent completed
- * block of each, then that block's working sets, in two queries.
+ * getLastPerformance for many exercises at once, plus the three before it:
+ * the four most recent completed blocks of each, newest first, then their
+ * working sets, in two queries. The first is last time (pre-fill); all four
+ * feed the next-weight suggestion, which needs to see a stall.
  */
-async function lastPerformances(
+async function recentPerformances(
   exerciseIds: string[],
   excludeSessionId: string
-): Promise<Map<string, LastPerformance>> {
+): Promise<Map<string, LastPerformance[]>> {
   const ranked = db
     .select({
       exerciseId: sessionExercises.exerciseId,
       sessionExerciseId: sessionExercises.id,
       startedAt: workoutSessions.startedAt,
-      rn: sql<number>`row_number() over (partition by ${sessionExercises.exerciseId} order by ${workoutSessions.startedAt} desc, ${sessionExercises.position} desc)`.as(
+      // dense_rank, not row_number: every set of a block shares its rank, so
+      // rank 1–4 are the last four blocks rather than the last four sets.
+      rn: sql<number>`dense_rank() over (partition by ${sessionExercises.exerciseId} order by ${workoutSessions.startedAt} desc, ${sessionExercises.position} desc)`.as(
         'rn'
       ),
     })
@@ -227,9 +248,15 @@ async function lastPerformances(
     )
     .as('ranked');
   const blocks = await db
-    .select({ exerciseId: ranked.exerciseId, sessionExerciseId: ranked.sessionExerciseId, startedAt: ranked.startedAt })
+    .selectDistinct({
+      exerciseId: ranked.exerciseId,
+      sessionExerciseId: ranked.sessionExerciseId,
+      startedAt: ranked.startedAt,
+      rn: ranked.rn,
+    })
     .from(ranked)
-    .where(eq(ranked.rn, 1));
+    .where(lte(ranked.rn, 4))
+    .orderBy(asc(ranked.rn));
   if (blocks.length === 0) return new Map();
 
   const setRows = await db
@@ -260,13 +287,15 @@ async function lastPerformances(
     list.push(set);
     bySe.set(sessionExerciseId, list);
   }
-  const out = new Map<string, LastPerformance>();
+  const out = new Map<string, LastPerformance[]>();
   for (const b of blocks) {
     const list = bySe.get(b.sessionExerciseId);
     if (list && list.length > 0) {
       // Stored as unix seconds (mode: timestamp); decoded to a Date when the driver passes it through.
       const performedAt = b.startedAt instanceof Date ? b.startedAt : new Date(Number(b.startedAt) * 1000);
-      out.set(b.exerciseId, { performedAt, sets: list });
+      const history = out.get(b.exerciseId) ?? [];
+      history.push({ performedAt, sets: list });
+      out.set(b.exerciseId, history);
     }
   }
   return out;

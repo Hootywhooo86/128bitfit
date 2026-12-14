@@ -13,6 +13,7 @@ import m0008 from './0008_foamy_azazel.sql';
 import m0009 from './0009_keen_cammi.sql';
 import m0010 from './0010_spotty_sally_floyd.sql';
 import m0011 from './0011_round_sunset_bain.sql';
+import m0012 from './0012_slow_redwing.sql';
 
   export default {
     journal,
@@ -28,7 +29,8 @@ m0007,
 m0008,
 m0009,
 m0010,
-m0011
+m0011,
+m0012
     }
   }
   

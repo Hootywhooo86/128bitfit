@@ -22,6 +22,7 @@ import {
 } from '@/lib/health/mirror';
 import { widgetsChanged } from '@/lib/widget-refresh';
 import { buildIndex, searchIndex, type FoodIndex } from '@/lib/food-search';
+import { asLogged } from '@/lib/portions';
 
 export const DEFAULT_GOALS = {
   calorie_target: 2200,
@@ -314,6 +315,12 @@ export type LogFoodInput = {
   fat: number | null;
   carb: number | null;
   notes?: string | null;
+  /**
+   * Copy it to the phone's health store, as every log is by default. Off for
+   * a history import: years of old meals pushed into Health Connect at once
+   * would be noise there, and they are already in the app they came from.
+   */
+  mirror?: boolean;
 };
 
 export async function insertFoodLog(input: LogFoodInput): Promise<string> {
@@ -344,6 +351,7 @@ export async function insertFoodLog(input: LogFoodInput): Promise<string> {
   //
   // Off the caller's path, because naming the entry needs a lookup and the log
   // is already saved — the screen should not wait on a copy.
+  if (input.mirror === false) return id;
   void (async () => {
     try {
       mirrorMeal({
@@ -386,17 +394,25 @@ async function displayNameForLog(input: {
 
 export async function logFoodFromCatalog(
   food: Food,
-  opts: { servings: number; mealType: MealType; loggedAt?: Date; notes?: string | null }
+  opts: {
+    servings: number;
+    mealType: MealType;
+    loggedAt?: Date;
+    notes?: string | null;
+    /** A portion picked instead of the food's own serving: grams in one, and its name. */
+    serving?: { servingSize: number | null; servingUnit: string | null };
+  }
 ): Promise<string> {
-  const macros = nutrientsForServings(food, opts.servings);
+  const size = opts.serving ? opts.serving.servingSize : food.servingSize;
+  const macros = nutrientsForServings(asLogged(food, size), opts.servings);
   return insertFoodLog({
     foodId: food.id,
     customName: null,
     mealType: opts.mealType,
     loggedAt: opts.loggedAt,
     servings: opts.servings,
-    servingSize: food.servingSize,
-    servingUnit: food.servingUnit,
+    servingSize: size,
+    servingUnit: opts.serving ? opts.serving.servingUnit : food.servingUnit,
     calories: macros.calories,
     protein: macros.protein,
     fat: macros.fat,

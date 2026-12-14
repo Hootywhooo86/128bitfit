@@ -572,6 +572,35 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   fails on its own with one sentence. A picked food is saved as
   `open_food_facts` or `usda_branded`, both preserved across re-imports.
 
+### Portions, saved meals and next-weight suggestions
+
+- **Household portions** (`lib/portions.ts`): `foods.portions` holds USDA's
+  portions (`[{label, grams}]`, from the SR Legacy, Foundation and FNDDS bulk
+  JSON via `build-food-db.mjs --portions-file=…`; survey bookkeeping like
+  "Quantity not specified" or "Guideline amount…" is dropped). Offered only for
+  per-100 g foods. A log stores the count, the grams in one and the label
+  (`g · 1 egg`); `asLogged()` scales by the log's own size, so editing stays
+  right.
+- **Saved meals** (`lib/saved-meals.ts`, settings key `saved_meals`): a snapshot
+  of the logs it was saved from, not a link to the foods; unknown macros stay
+  unknown. In settings, so it exports and restores.
+- **Next weight** (`lib/progression.ts`): from the last four sessions of an
+  exercise (`recentPerformances`, dense-ranked blocks). All working sets at the
+  top weight hit the target (routine's, else last time's first set) → +1 step
+  (5 lb; 2.5 kg, 2 kg on dumbbells); short → hold; same weight three times with
+  total reps not rising → about −10%; bodyweight → +1 rep. Suggestion only:
+  pre-fill is unchanged, USE fills the unticked sets.
+
+### Importing from other apps
+
+- Workouts: Hevy CSV, **Strong** CSV (semicolon files, `W` warm-ups, rest-timer
+  rows skipped; asks kg or lb when the file does not say), any CSV of sets,
+  openGym/own JSON.
+- Food diaries (`lib/import/food-diary.ts`, `db/import-food.ts`):
+  **Cronometer** "Food & Recipe Entries" per food; **MyFitnessPal** "Nutrition
+  Summary" per meal (its export has no foods). Unknown macros stay unknown;
+  re-importing adds nothing; imported meals are not pushed to Health Connect.
+
 ### Picking today's workout (Train → Pick today's workout)
 
 - Choose a split (Push, Pull, Upper, Lower, Full body, Arms, Chest & back,

@@ -48,6 +48,7 @@ type FoodJson = {
   serving_unit?: string | null;
   nutrition_basis?: string | null;
   nutrients?: Record<string, number | null>;
+  portions?: { label: string; grams: number }[];
 };
 
 const META_IMPORT_VERSION = 'import_version';
@@ -230,6 +231,7 @@ export async function importBundledData(
           servingUnit: f.serving_unit ?? null,
           nutritionBasis: f.nutrition_basis ?? null,
           nutrients: JSON.stringify(f.nutrients ?? {}),
+          portions: f.portions?.length ? JSON.stringify(f.portions) : null,
         }))
       );
       foodDone += batch.length;

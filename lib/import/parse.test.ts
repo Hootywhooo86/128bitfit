@@ -243,3 +243,20 @@ describe('nested exports (workouts → exercises → sets)', () => {
     expect(r.sets).toHaveLength(1);
   });
 });
+
+describe('Strong CSV', () => {
+  const STRONG = `Date;Workout Name;Duration;Exercise Name;Set Order;Weight (kg);Reps;Distance;Seconds;Notes;Workout Notes;RPE
+2026-12-01 07:10:00;Push;1h;Bench Press (Barbell);W;40;10;0;0;;;
+2026-12-01 07:10:00;Push;1h;Bench Press (Barbell);1;80;8;0;0;;;8
+2026-12-01 07:10:00;Push;1h;Bench Press (Barbell);Rest Timer;;;;90;;;
+`;
+  it('reads semicolon files, warm-ups, units and skips rest timers', () => {
+    const r = parseImport('strong.csv', STRONG);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.format).toBe('strong-csv');
+    expect(r.sets).toHaveLength(2);
+    expect(r.sets[0]).toMatchObject({ exerciseName: 'Bench Press (Barbell)', weight: 40, weightUnit: 'kg', reps: 10, isWarmup: true });
+    expect(r.sets[1]).toMatchObject({ weight: 80, reps: 8, rpe: 8, setIndex: 1, date: '2026-12-01' });
+    expect(r.sets[1].isWarmup).toBeUndefined();
+  });
+});

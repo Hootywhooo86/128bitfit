@@ -167,7 +167,22 @@ describe('loadActiveWorkout, batched', () => {
     seed();
     const expected = await oneByOne('now');
     const actual = await q.loadActiveWorkout('now');
-    expect(actual).toEqual(expected);
+    // The suggestion is new and has no one-by-one counterpart; it is checked below.
+    const withoutSuggestion = actual && {
+      ...actual,
+      exercises: actual.exercises.map(({ suggestion: _s, ...rest }) => rest),
+    };
+    expect(withoutSuggestion).toEqual(expected);
+  });
+
+  it('suggests the next weight from the last few sessions', async () => {
+    seed();
+    const w = (await q.loadActiveWorkout('now'))!;
+    const by = (id: string) => w.exercises.find((e) => e.id === id)!;
+    // Bench last time: 195×5 at the top, every set at it done → up one step.
+    expect(by('now-bp').suggestion).toMatchObject({ kind: 'up', weight: 200, unit: 'lb' });
+    expect(by('now-new').suggestion).toBeNull();
+    expect(by('now-row').suggestion).toBeNull();
   });
 
   it('gets the history right, not just the same as before', async () => {

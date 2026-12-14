@@ -43,6 +43,11 @@ export const foods = sqliteTable('foods', {
    * directory. Null for catalog foods and for custom foods added without one.
    */
   photoUri: text('photo_uri'),
+  /**
+   * Household portions from USDA, as JSON [{ label: '1 large', grams: 50 }].
+   * Null when the source gave none; the food is then logged by its serving.
+   */
+  portions: text('portions'),
 });
 
 export const routines = sqliteTable('routines', {

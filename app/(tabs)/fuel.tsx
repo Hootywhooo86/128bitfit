@@ -201,12 +201,22 @@ export default function FuelScreen() {
               ))
             )}
 
-            <Pressable
-              style={s.addf}
-              onPress={() => logFood(`/fuel/add?meal=${meal}&day=${dayParam}`)}
-            >
-              <Text style={s.addfT}>+ Add food</Text>
-            </Pressable>
+            <View style={s.mealActions}>
+              <Pressable
+                style={s.addf}
+                onPress={() => logFood(`/fuel/add?meal=${meal}&day=${dayParam}`)}
+              >
+                <Text style={s.addfT}>+ Add food</Text>
+              </Pressable>
+              {items.length > 0 ? (
+                <Pressable
+                  style={s.addf}
+                  onPress={() => router.push(`/fuel/save-meal?meal=${meal}&day=${dayParam}`)}
+                >
+                  <Text style={s.addfT}>★ Save meal</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
         );
       })}
@@ -270,6 +280,7 @@ const s = StyleSheet.create({
   itemName: { fontSize: 14, color: colors.text, fontFamily: fonts.body },
   itemSub: { fontSize: 11, color: colors.textDim, marginTop: 3, fontFamily: fonts.body },
   itemK: { fontSize: 13, color: colors.textMuted, fontFamily: fonts.bodySemi },
+  mealActions: { flexDirection: 'row', justifyContent: 'space-between' },
   addf: {
     borderTopWidth: 1,
     borderTopColor: colors.border,

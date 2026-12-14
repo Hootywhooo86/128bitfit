@@ -340,6 +340,15 @@ export default function ActiveWorkoutScreen() {
                 }}
                 prSets={prSets}
                 onTrack={(mode) => void act(() => setSessionExerciseTrack(se.id, mode))}
+                onUseSuggestion={(weight, unit) =>
+                  void act(() =>
+                    Promise.all(
+                      se.sets
+                        .filter((st) => !st.completed && !st.isWarmup)
+                        .map((st) => updateSet(st.id, { weight, weightUnit: unit }))
+                    )
+                  )
+                }
                 onSave={(setId, patch) => {
                   // Written straight through without a reload, so stepping a
                   // weight never waits on the whole workout being re-read.

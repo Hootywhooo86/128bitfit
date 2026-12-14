@@ -110,3 +110,28 @@ describe('family client', () => {
     expect(base64url('a+b/c==')).toBe('a-b_c');
   });
 });
+
+describe('family client: reading a table', () => {
+  const signedIn = () => memory({ access: 'tok', refresh: 'r', expires: future, email: null, userId: null });
+
+  it('GETs rows as the signed-in user', async () => {
+    const { f, calls } = server(() => ({ status: 200, json: [{ id: 'r1', data: { title: 'Cookies' } }] }));
+    const rows = await createFamilyClient(f, signedIn()).select('bitrecipe_items', 'kind=eq.recipe&select=id,data');
+    expect(rows).toEqual([{ id: 'r1', data: { title: 'Cookies' } }]);
+    expect(calls[0].url).toBe(`${FAMILY.url}/rest/v1/bitrecipe_items?kind=eq.recipe&select=id,data`);
+    expect(calls[0].headers.Authorization).toBe('Bearer tok');
+    expect(calls[0].body).toBeNull();
+  });
+
+  it('says so when the table is not set up on this account', async () => {
+    const { f } = server(() => ({ status: 404, json: { code: 'PGRST205', message: 'Could not find the table' } }));
+    await expect(createFamilyClient(f, signedIn()).select('bitrecipe_items', 'select=id')).rejects.toMatchObject({
+      code: 'missing-feed',
+    });
+  });
+
+  it('asks for a sign-in first', async () => {
+    const { f } = server(() => ({ status: 200, json: [] }));
+    await expect(createFamilyClient(f, memory()).select('bitrecipe_items', 'select=id')).rejects.toMatchObject({ code: 'auth' });
+  });
+});

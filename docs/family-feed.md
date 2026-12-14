@@ -31,6 +31,17 @@ Code: `lib/family/client.ts` (auth + feed calls, pure, tested), `lib/family/sess
   needs a queue. Sent with `log_events`, up to 500 per call.
 - Never sent: food, weight, photos, coach conversations, AI keys.
 
+## Reading bitrecipe
+
+Fuel → Custom → FROM BITRECIPE reads `bitrecipe_items` (kind `recipe`) from the
+same account with a signed-in `GET /rest/v1/bitrecipe_items` (`select()` in
+`lib/family/client.ts`); row-level security returns only the user's own rows.
+Read-only: bitfit never writes to bitrecipe. `lib/bitrecipe.ts` maps a row to
+a recipe and recomputes bitrecipe's ingredient fingerprint (`sigOf`) so a stale
+nutrition estimate is not used. Saved as food `bitrecipe-<id>`, per serving.
+The table comes from bitrecipe's `supabase/bitrecipe-sync.sql`; on an account
+without it the screen says so.
+
 ## When
 
 After the screen settles on Home, a workout summary or a cardio summary, at most

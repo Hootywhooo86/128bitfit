@@ -44,6 +44,7 @@ export function ExerciseCard({
   onUncomplete,
   onSave,
   onTrack,
+  onUseSuggestion,
   prSets,
 }: {
   prSets: ReadonlySet<string>;
@@ -72,6 +73,8 @@ export function ExerciseCard({
   onUncomplete: (set: WorkoutSet) => void;
   onSave: (setId: string, patch: SetPatch) => void;
   onTrack: (mode: TrackMode) => void;
+  /** Puts the suggested weight into every set not yet ticked. */
+  onUseSuggestion?: (weight: number, unit: string) => void;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState(se.notes ?? '');
@@ -205,6 +208,7 @@ export function ExerciseCard({
       <Text style={styles.lastLine}>
         {lastLine ? `Last time${lastDate ? ` (${lastDate})` : ''}: ${lastLine}` : 'First time — no previous sets'}
       </Text>
+      <SuggestionLine se={se} onUse={onUseSuggestion} />
 
       {se.notes && !noteOpen ? (
         <Pressable onPress={() => setNoteOpen(true)}>
@@ -334,4 +338,48 @@ function loadDistanceLine(se: SessionExerciseWithMeta, units: WeightUnit): strin
   ];
   if (last != null) parts.push(`last time ${formatLoadDistance(last, units)}`);
   return parts.join(' · ');
+}
+
+/**
+ * Next time's target, under "Last time". USE puts the weight into the sets not
+ * yet ticked; nothing changes until it is tapped, so logging is no slower.
+ * Hidden once every set is ticked: by then it is history.
+ */
+function SuggestionLine({
+  se,
+  onUse,
+}: {
+  se: SessionExerciseWithMeta;
+  onUse?: (weight: number, unit: string) => void;
+}) {
+  const s = se.suggestion;
+  const open = se.sets.filter((x) => !x.completed);
+  if (!s || open.length === 0) return null;
+  const head =
+    s.kind === 'reps'
+      ? `NEXT: ${s.reps} REPS`
+      : s.kind === 'up'
+        ? `NEXT: ${s.weight} ${s.unit} ↑`
+        : s.kind === 'deload'
+          ? `RESET: ${s.weight} ${s.unit} ↓`
+          : `NEXT: ${s.weight} ${s.unit}`;
+  const usable = (s.kind === 'up' || s.kind === 'deload') && onUse && open.some((x) => x.weight !== s.weight);
+  return (
+    <View style={styles.suggestRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.suggestHead}>{head}</Text>
+        <Text style={styles.suggestWhy}>{s.reason}</Text>
+      </View>
+      {usable ? (
+        <Pressable
+          style={styles.suggestBtn}
+          hitSlop={6}
+          onPress={() => onUse(s.weight, s.unit)}
+          accessibilityLabel={`Use ${s.weight} ${s.unit} for the remaining sets`}
+        >
+          <Text style={styles.suggestBtnText}>USE</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
 }

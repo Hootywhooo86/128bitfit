@@ -92,7 +92,7 @@ export type ImportReport = {
   sets: ImportedSet[];
   /** One line per row that could not be read, with the reason. */
   skipped: { row: number; reason: string }[];
-  format: 'hevy-csv' | 'csv' | 'json';
+  format: 'hevy-csv' | 'strong-csv' | 'csv' | 'json';
   /** Routines, custom exercises and weigh-ins, when the format has them. */
   extras?: ImportExtras;
 };
@@ -100,14 +100,20 @@ export type ImportReport = {
 export type ImportResult = ImportReport | { error: string };
 
 
-/** RFC4180-ish: quoted fields, doubled quotes, embedded newlines and commas. */
+/**
+ * RFC4180-ish: quoted fields, doubled quotes, embedded newlines and commas.
+ * Semicolon-separated files (Strong and Excel in comma-decimal locales) are
+ * recognised from the header line.
+ */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
   let quoted = false;
   let i = 0;
-  const src = text.replace(/^﻿/, ''); // Excel writes a BOM
+  const src = text.replace(/^\uFEFF/, ''); // Excel writes a BOM
+  const firstLine = src.slice(0, src.indexOf('\n') >= 0 ? src.indexOf('\n') : src.length);
+  const sep = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
 
   while (i < src.length) {
     const c = src[i];
@@ -131,7 +137,7 @@ export function parseCsv(text: string): string[][] {
       i++;
       continue;
     }
-    if (c === ',') {
+    if (c === sep) {
       row.push(cell);
       cell = '';
       i++;
@@ -203,7 +209,14 @@ export function toIsoDay(raw: string | undefined): string | null {
 function headerIndex(header: string[]): Record<string, number> {
   const out: Record<string, number> = {};
   header.forEach((h, i) => {
-    const key = h.trim().toLowerCase().replace(/[\s_]+/g, '_');
+    // "Weight (kg)" → weight_kg, "Energy (kcal)" → energy_kcal, "Weight (lbs)" → weight_lbs.
+    const key = h
+      .trim()
+      .toLowerCase()
+      .replace(/\(\s*lb\s*\)/, '(lbs)')
+      .replace(/\(([^)]*)\)/g, ' $1')
+      .trim()
+      .replace(/[\s_]+/g, '_');
     if (key && !(key in out)) out[key] = i;
   });
   return out;
@@ -243,6 +256,8 @@ export function parseSetCsv(text: string): ImportResult {
     };
   }
   const hevy = 'exercise_title' in idx && 'start_time' in idx;
+  // Strong: "Date, Workout Name, Exercise Name, Set Order, Weight, Reps…".
+  const strong = 'exercise_name' in idx && 'set_order' in idx;
 
   const sets: ImportedSet[] = [];
   const skipped: { row: number; reason: string }[] = [];
@@ -262,6 +277,11 @@ export function parseSetCsv(text: string): ImportResult {
       skipped.push({ row: r + 1, reason: rawDate ? `unreadable date "${rawDate}"` : 'no date' });
       continue;
     }
+
+    // Strong marks warm-ups "W" in Set Order, and writes rest timers as rows.
+    const order = pick(cols, idx, 'set_order')?.trim() ?? '';
+    if (/rest/i.test(order)) continue;
+    const isWarmup = /^w$/i.test(order) || undefined;
 
     const weight = num(pick(cols, idx, 'weight_kg', 'weight_lbs', 'weight'));
     const reps = num(pick(cols, idx, 'reps', 'repetitions'));
@@ -286,17 +306,18 @@ export function parseSetCsv(text: string): ImportResult {
       startedAt: rawDate?.trim() || null,
       workoutName: pick(cols, idx, 'title', 'workout_name', 'workout')?.trim() || null,
       exerciseName,
-      setIndex: num(pick(cols, idx, 'set_index', 'set')) ?? n,
+      setIndex: num(pick(cols, idx, 'set_index', 'set', 'set_order')) ?? n,
       weight,
       weightUnit,
       reps,
       rpe: num(pick(cols, idx, 'rpe')),
       notes: pick(cols, idx, 'notes', 'exercise_notes')?.trim() || null,
+      ...(isWarmup ? { isWarmup } : {}),
     });
   }
 
   if (sets.length === 0) return { error: 'No rows in that file could be read as a set.' };
-  return { sets, skipped, format: hevy ? 'hevy-csv' : 'csv' };
+  return { sets, skipped, format: hevy ? 'hevy-csv' : strong ? 'strong-csv' : 'csv' };
 }
 
 function findSetRows(data: unknown): unknown[] | null {

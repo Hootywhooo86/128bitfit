@@ -56,13 +56,19 @@ type TokenReply = {
   message?: string;
 };
 
-async function call(fetchImpl: Fetch, path: string, body: unknown, headers: Record<string, string> = {}) {
+async function call(
+  fetchImpl: Fetch,
+  path: string,
+  body: unknown,
+  headers: Record<string, string> = {},
+  method: 'POST' | 'GET' = 'POST'
+) {
   let res;
   try {
     res = await fetchImpl(`${FAMILY.url}${path}`, {
-      method: 'POST',
+      method,
       headers: { apikey: FAMILY.key, 'Content-Type': 'application/json', ...headers },
-      body: JSON.stringify(body ?? {}),
+      ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
     });
   } catch {
     throw new FamilyError('No connection to the 128bit family account. It will try again when you are online.', 'offline');
@@ -159,6 +165,24 @@ export function createFamilyClient(fetchImpl: Fetch, store: SessionStore) {
         // Best effort: the session is gone from this phone either way.
         void call(fetchImpl, '/auth/v1/logout', {}, { Authorization: `Bearer ${s.access}` }).catch(() => undefined);
       }
+    },
+
+    /**
+     * Reads rows of a table as the signed-in user (row-level security keeps it
+     * to their own). `query` is PostgREST's, e.g. "kind=eq.recipe&select=id,data".
+     * A table that does not exist yet says so as `missing-feed`.
+     */
+    async select<T = unknown>(table: string, query: string): Promise<T[]> {
+      const s = await current();
+      const r = await call(fetchImpl, `/rest/v1/${table}?${query}`, null, { Authorization: `Bearer ${s.access}` }, 'GET');
+      if (!r.ok) {
+        const j = r.json as { message?: string; code?: string } | null;
+        if (r.status === 404 || j?.code === 'PGRST205' || j?.code === '42P01' || /does not exist|Could not find the table/i.test(j?.message ?? '')) {
+          throw new FamilyError(`This 128bit account has no ${table} yet.`, 'missing-feed');
+        }
+        throw new FamilyError(j?.message || `The account service answered ${r.status}.`, 'server');
+      }
+      return Array.isArray(r.json) ? (r.json as T[]) : [];
     },
 
     /** Calls a family function as the signed-in user. */

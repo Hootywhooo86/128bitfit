@@ -8,7 +8,7 @@ export const DATA_MANIFEST = {
   },
   "foods": {
     "count": 13545,
-    "checksum": "ef29ffb751a8bbd9",
-    "bytes": 14900006
+    "checksum": "2de856f7d5e149ee",
+    "bytes": 17418395
   }
 } as const;
