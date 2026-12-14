@@ -46,6 +46,12 @@ feed is stored with Supabase. Turning a switch off stops sending; signing out
 removes the sign-in from the phone. Your sign-in is kept in the phone's secure
 storage and is never in an export.
 
+**Reading bitrecipe recipes.** When you tap "Show my bitrecipe recipes" in Fuel,
+bitfit reads the recipes bitrecipe saved to the same account (only your own
+rows). Nothing is written back. A recipe you bring in is saved on this phone;
+if bitfit estimates its nutrition, the recipe's title, servings and ingredients
+go to your own AI provider (Gemini first), the same way as any AI food estimate.
+
 ## Health Connect (Android)
 
 If you choose to connect it, the app requests these permissions:
