@@ -315,6 +315,12 @@ export type LogFoodInput = {
   fat: number | null;
   carb: number | null;
   notes?: string | null;
+  /**
+   * Copy it to the phone's health store, as every log is by default. Off for
+   * a history import: years of old meals pushed into Health Connect at once
+   * would be noise there, and they are already in the app they came from.
+   */
+  mirror?: boolean;
 };
 
 export async function insertFoodLog(input: LogFoodInput): Promise<string> {
@@ -345,6 +351,7 @@ export async function insertFoodLog(input: LogFoodInput): Promise<string> {
   //
   // Off the caller's path, because naming the entry needs a lookup and the log
   // is already saved — the screen should not wait on a copy.
+  if (input.mirror === false) return id;
   void (async () => {
     try {
       mirrorMeal({
