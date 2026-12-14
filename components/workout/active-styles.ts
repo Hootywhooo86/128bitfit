@@ -243,6 +243,17 @@ export const activeWorkoutStyles = themedStyles(() => StyleSheet.create({
     marginBottom: spacing.md,
     minHeight: 44,
   },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 4, marginBottom: spacing.xs },
+  suggestHead: { color: colors.accent, fontFamily: fonts.pixel, fontSize: 9, letterSpacing: 1 },
+  suggestWhy: { color: colors.textMuted, fontSize: 12, marginTop: 2, fontFamily: fonts.body },
+  suggestBtn: {
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  suggestBtnText: { color: colors.accent, fontFamily: fonts.pixel, fontSize: 9, letterSpacing: 1 },
   lastLine: {
     fontSize: 13,
     color: colors.textDim,
