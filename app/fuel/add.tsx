@@ -33,6 +33,7 @@ import {
 } from '@/lib/nutrition';
 import { OFF_LICENSE_NOTE } from '@/lib/open-food-facts';
 import { cacheOffFood, saveUsdaBrandedFood } from '@/db/barcode-queries';
+import { asLogged, countDefaults, logServing, portionChoices, type PortionChoice } from '@/lib/portions';
 import { getUsdaKey, setUsdaKey } from '@/lib/ai-secure';
 import { searchOpenFoodFacts, searchUsdaBranded, type OnlineFood, type SourceResult } from '@/lib/food-online';
 import { colors, spacing, themedStyles } from '@/lib/theme';
@@ -68,6 +69,8 @@ export default function AddFoodScreen() {
   // the AI), being logged again from its last log.
   const [again, setAgain] = useState<RecentItem | null>(null);
   const [portions, setPortions] = useState('1');
+  /** Which portion the count is of: the food's own serving, "1 egg", grams… */
+  const [choiceKey, setChoiceKey] = useState('own');
   // Online search: only on request, for the query it was asked for.
   const [online, setOnline] = useState<{ query: string; loading: boolean; off?: SourceResult; usda?: SourceResult } | null>(null);
   const [usdaKeyDraft, setUsdaKeyDraft] = useState('');
@@ -147,15 +150,29 @@ export default function AddFoodScreen() {
     return Number.isFinite(n) && n > 0 ? n : 0;
   }, [servings]);
 
+  const choices = useMemo(() => (selected ? portionChoices(selected) : []), [selected]);
+  const choice: PortionChoice | null = choices.find((c) => c.key === choiceKey) ?? choices[0] ?? null;
+  const serving = useMemo(
+    () => (selected && choice ? logServing(selected, choice, servingsNum) : null),
+    [selected, choice, servingsNum]
+  );
+
   const preview = useMemo(() => {
-    if (!selected) return null;
-    return nutrientsForServings(selected, servingsNum);
-  }, [selected, servingsNum]);
+    if (!selected || !serving) return null;
+    return nutrientsForServings(asLogged(selected, serving.servingSize), servingsNum);
+  }, [selected, serving, servingsNum]);
 
   const pickFood = (food: Food) => {
     setSelected(food);
+    setChoiceKey('own');
     setServings('1');
   };
+
+  const pickChoice = (c: PortionChoice) => {
+    setChoiceKey(c.key);
+    setServings(String(countDefaults(c).start));
+  };
+  const step = choice ? countDefaults(choice).step : 0.25;
 
   const pickRecent = async (item: RecentItem) => {
     // A food from the database opens as usual, per serving of that food.
@@ -202,6 +219,7 @@ export default function AddFoodScreen() {
         servings: servingsNum,
         mealType,
         loggedAt: mealTimestamp(mealType, mealDay),
+        serving: serving ? { servingSize: serving.servingSize, servingUnit: serving.servingUnit } : undefined,
       });
       router.back();
     } finally {
@@ -297,12 +315,29 @@ export default function AddFoodScreen() {
           </Text>
         ) : null}
 
-        <Text style={styles.section}>Servings</Text>
+        {choices.length > 1 ? (
+          <>
+            <Text style={styles.section}>Portion</Text>
+            <View style={styles.mealRow}>
+              {choices.map((c) => (
+                <Pressable
+                  key={c.key}
+                  style={[styles.mealChip, choice?.key === c.key && styles.mealChipActive]}
+                  onPress={() => pickChoice(c)}
+                >
+                  <Text style={[styles.mealChipText, choice?.key === c.key && styles.mealChipTextActive]}>{c.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        <Text style={styles.section}>{choice?.key === 'g' ? 'Grams' : 'How many'}</Text>
         <View style={styles.servingRow}>
           <Pressable
             style={styles.stepBtn}
             onPress={() =>
-              setServings(String(Math.max(0.25, Math.round((servingsNum - 0.25) * 100) / 100)))
+              setServings(String(Math.max(step, Math.round((servingsNum - step) * 100) / 100)))
             }
           >
             <Text style={styles.stepBtnText}>−</Text>
@@ -317,7 +352,7 @@ export default function AddFoodScreen() {
           />
           <Pressable
             style={styles.stepBtn}
-            onPress={() => setServings(String(Math.round((servingsNum + 0.25) * 100) / 100))}
+            onPress={() => setServings(String(Math.round((servingsNum + step) * 100) / 100))}
           >
             <Text style={styles.stepBtnText}>+</Text>
           </Pressable>

@@ -96,7 +96,8 @@ CREATE TABLE foods (
   serving_size real,
   serving_unit text,
   nutrition_basis text,
-  nutrients text DEFAULT '{}' NOT NULL
+  nutrients text DEFAULT '{}' NOT NULL,
+  portions text
 );
 `);
 
@@ -107,8 +108,8 @@ const insertEx = db.prepare(`INSERT INTO exercises (
 
 const insertFood = db.prepare(`INSERT INTO foods (
   id, source_id, name, description, source, barcode, gtin, brand,
-  serving_size, serving_unit, nutrition_basis, nutrients
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  serving_size, serving_unit, nutrition_basis, nutrients, portions
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
 const insertMeta = db.prepare(`INSERT INTO meta (key, value) VALUES (?, ?)`);
 
@@ -141,7 +142,8 @@ for (const f of foods) {
     f.serving_size ?? null,
     f.serving_unit ?? null,
     f.nutrition_basis ?? null,
-    JSON.stringify(f.nutrients ?? {})
+    JSON.stringify(f.nutrients ?? {}),
+    f.portions?.length ? JSON.stringify(f.portions) : null
   );
 }
 insertMeta.run('import_version', String(manifest.version));

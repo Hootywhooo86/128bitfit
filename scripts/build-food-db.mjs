@@ -9,6 +9,9 @@
  *   node scripts/build-food-db.mjs --survey          # also FNDDS
  *   node scripts/build-food-db.mjs --branded --max=N # branded (labelNutrients)
  *   node scripts/build-food-db.mjs --survey-file=PATH
+ *   node scripts/build-food-db.mjs --portions-file=A.json --portions-file=B.json
+ *       adds household portions ("1 large", "1 cup") from USDA bulk downloads
+ *       (SR Legacy, Foundation, FNDDS JSON) to foods.json, matched by fdcId.
  *       adds FNDDS survey foods from USDA's bulk download (no API key) to the
  *       existing foods.json: FoodData_Central_survey_food_json_<date>.zip from
  *       https://fdc.nal.usda.gov/download-datasets, unzipped.
@@ -44,6 +47,7 @@ const includeBranded = args.includes("--branded");
 const debug = args.includes("--debug");
 const maxArg = args.find((a) => a.startsWith("--max="));
 const surveyFileArg = args.find((a) => a.startsWith("--survey-file="));
+const portionFiles = args.filter((a) => a.startsWith("--portions-file=")).map((a) => a.split("=").slice(1).join("="));
 const maxFoods = maxArg ? Number(maxArg.split("=")[1]) : Infinity;
 
 /** nutrientId → our key. Mapped client-side; never sent as >25 filter IDs. */
@@ -406,7 +410,71 @@ async function addSurveyFile(path) {
   log("  Update db/data-manifest.ts (count, checksum, bytes) and run npm run verify:import.");
 }
 
+const fmtAmount = (n) => {
+  if (n == null || !Number.isFinite(Number(n))) return "";
+  const v = Number(n);
+  const frac = { 0.25: "¼", 0.5: "½", 0.75: "¾", 0.33: "⅓", 0.67: "⅔" }[Math.round(v * 100) / 100];
+  if (frac && v < 1) return frac;
+  return String(Math.round(v * 100) / 100);
+};
+
+/**
+ * One portion's label, the way each USDA dataset words it: FNDDS has a whole
+ * description ("1 egg"); SR Legacy an amount and a modifier ("1" "large");
+ * Foundation an amount and a unit ("1" "oz"). RACC is a regulatory reference
+ * amount, shown as a serving. Null when it says nothing a person would pick.
+ */
+export function portionLabel(p) {
+  const desc = (p.portionDescription ?? "").trim();
+  // Survey-method bookkeeping, not amounts anyone picks.
+  if (/not specified|guideline amount|school|per \d+ ?(lb|oz)/i.test(desc)) return null;
+  if (/^1 NLEA serving$/i.test(desc)) return "1 serving";
+  if (desc) return desc;
+  const unit = p.measureUnit?.name && !/undetermined/i.test(p.measureUnit.name) ? p.measureUnit.name : "";
+  const mod = (p.modifier ?? "").trim().replace(/^NLEA serving$/i, "serving");
+  if (/^RACC$/i.test(unit)) return "1 serving";
+  const words = [mod && !/^\d+$/.test(mod) ? mod : "", unit].filter(Boolean).join(" ").trim();
+  if (!words) return null;
+  const amt = fmtAmount(p.amount ?? 1);
+  return `${amt} ${words}`.trim();
+}
+
+async function addPortions(files) {
+  const foods = JSON.parse(await readFile(OUT_JSON, "utf8"));
+  const byId = new Map();
+  for (const path of files) {
+    const bulk = JSON.parse(await readFile(path, "utf8"));
+    const list = Object.values(bulk)[0] ?? [];
+    for (const raw of list) {
+      const seen = new Set();
+      const out = [];
+      for (const p of raw.foodPortions ?? []) {
+        const grams = Number(p.gramWeight);
+        const label = portionLabel(p);
+        if (!label || !(grams > 0) || seen.has(label.toLowerCase())) continue;
+        seen.add(label.toLowerCase());
+        out.push({ label, grams: Math.round(grams * 10) / 10 });
+        if (out.length >= 8) break;
+      }
+      if (out.length) byId.set(String(raw.fdcId), out);
+    }
+  }
+  let withPortions = 0;
+  for (const f of foods) {
+    const p = byId.get(String(f.id));
+    if (p) {
+      f.portions = p;
+      withPortions++;
+    } else delete f.portions;
+  }
+  const json = JSON.stringify(foods, null, 2) + "\n";
+  await writeFile(OUT_JSON, json, "utf8");
+  log(`Portions: ${withPortions} of ${foods.length} foods. File size: ${(Buffer.byteLength(json) / 1024 / 1024).toFixed(2)} MB`);
+  log("  Update db/data-manifest.ts (count, checksum, bytes) and run npm run verify:import.");
+}
+
 async function main() {
+  if (portionFiles.length) return addPortions(portionFiles);
   if (surveyFileArg) return addSurveyFile(surveyFileArg.split("=").slice(1).join("="));
   const apiKey = process.env.FDC_API_KEY?.trim();
   if (!apiKey) {

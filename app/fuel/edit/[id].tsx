@@ -17,6 +17,7 @@ import {
 } from '@/db/food-queries';
 import { MEAL_TYPES, type Food, type FoodLog, type MealType } from '@/db/schema';
 import { formatKcal, formatOptionalGrams, nutrientsForServings, nutrientsPerServing } from '@/lib/nutrition';
+import { asLogged } from '@/lib/portions';
 import { colors, spacing, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
@@ -68,7 +69,9 @@ export default function EditFoodLogScreen() {
   }, [servings]);
 
   const preview = useMemo(() => {
-    if (food) return nutrientsForServings(food, servingsNum);
+    // The log's own serving size: a portion ("1 egg") or grams, not
+    // necessarily the food's default serving.
+    if (food) return nutrientsForServings(asLogged(food, log?.servingSize ?? food.servingSize), servingsNum);
     // Scaling an unknown macro leaves it unknown: two servings of a food whose
     // fat nobody recorded still has no fat figure, not 0 g.
     const scaled = (v: number | null | undefined, scale: number) =>
@@ -140,7 +143,7 @@ export default function EditFoodLogScreen() {
   }
 
   const name = log.customName || food?.name || 'Food';
-  const per = food ? nutrientsPerServing(food) : null;
+  const per = food ? nutrientsPerServing(asLogged(food, log.servingSize ?? food.servingSize)) : null;
   const unitLabel = log.servingUnit
     ? `${log.servingSize ?? ''} ${log.servingUnit}`.trim()
     : 'serving';
