@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -33,6 +33,8 @@ import {
 } from '@/lib/nutrition';
 import { OFF_LICENSE_NOTE } from '@/lib/open-food-facts';
 import { cacheOffFood, saveUsdaBrandedFood } from '@/db/barcode-queries';
+import { listSavedMeals } from '@/db/saved-meal-queries';
+import type { SavedMeal } from '@/lib/saved-meals';
 import { asLogged, countDefaults, logServing, portionChoices, type PortionChoice } from '@/lib/portions';
 import { getUsdaKey, setUsdaKey } from '@/lib/ai-secure';
 import { searchOpenFoodFacts, searchUsdaBranded, type OnlineFood, type SourceResult } from '@/lib/food-online';
@@ -76,9 +78,13 @@ export default function AddFoodScreen() {
   const [usdaKeyDraft, setUsdaKeyDraft] = useState('');
   const [picking, setPicking] = useState<string | null>(null);
 
-  useEffect(() => {
-    void listRecentFoods(15).then(setRecent);
-  }, []);
+  const [meals, setMeals] = useState<SavedMeal[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      void listRecentFoods(15).then(setRecent);
+      void listSavedMeals().then(setMeals);
+    }, [])
+  );
 
   useEffect(() => {
     const id = typeof params.foodId === 'string' ? params.foodId : null;
@@ -406,6 +412,24 @@ export default function AddFoodScreen() {
 
       {!search.trim() ? (
         <View style={{ flex: 1 }}>
+          {meals.length > 0 ? (
+            <>
+              <Text style={styles.section}>My meals</Text>
+              <View style={styles.mealRow}>
+                {meals.map((m) => (
+                  <Pressable
+                    key={m.id}
+                    style={styles.mealChip}
+                    onPress={() =>
+                      router.push({ pathname: '/fuel/meal', params: { id: m.id, meal: mealType, day: params.day ?? '' } })
+                    }
+                  >
+                    <Text style={styles.mealChipText}>★ {m.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
           <Text style={styles.section}>Recent</Text>
           {recent.length === 0 ? (
             <Text style={styles.muted}>No recent foods yet. Search the offline database.</Text>
