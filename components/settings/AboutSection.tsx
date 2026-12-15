@@ -1,6 +1,5 @@
 import { Alert, Linking, Pressable, Text, View } from 'react-native';
-import { REPDB } from 'repdb-generated';
-import { REPDB_CREDIT, REPDB_URL } from '@/lib/exercise-images';
+import { MenuRow } from '@/components/ui';
 import { spacing } from '@/lib/theme';
 import { settingsStyles as styles } from './settings-styles';
 
@@ -27,23 +26,12 @@ export function AboutSection() {
         </View>
       </Pressable>
 
-      <View style={styles.aiCard}>
-        <Text style={styles.aiTitle}>About / data licenses</Text>
-        <Text style={styles.muted}>
-          USDA FoodData Central powers the offline food database. Barcode products may also come
-          from Open Food Facts and are available under the Open Database License (ODbL). Cached
-          barcode results are stored on this phone only.
-        </Text>
-        <Text style={styles.muted}>
-          Exercises: free-exercise-db (public domain).
-          {REPDB.exercises.length > 0 ? ` ${REPDB.exercises.length} more, with pictures:` : ''}
-        </Text>
-        {REPDB.exercises.length > 0 ? (
-          <Pressable onPress={() => void Linking.openURL(REPDB_URL)}>
-            <Text style={[styles.muted, { textDecorationLine: 'underline' }]}>{REPDB_CREDIT}</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <MenuRow
+        icon="ⓘ"
+        name="About & data licences"
+        sub="USDA, Canadian Nutrient File, Open Food Facts, free-exercise-db"
+        href="/settings/about"
+      />
     </>
   );
 }

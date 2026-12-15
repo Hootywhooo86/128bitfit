@@ -612,6 +612,32 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   Summary" per meal (its export has no foods). Unknown macros stay unknown;
   re-importing adds nothing; imported meals are not pushed to Health Connect.
 
+### Programs, deloads and the lighter-session nudge
+
+- `lib/programs.ts`: PPL (6 days), Upper/Lower (4), 5/3/1 (4) and Full body
+  3×/week. Applying one (`db/program-queries.ts`) makes ordinary routines
+  ("PPL · Push"), writes the weekly schedule (other days rest) and saves
+  `program` in settings (exports and restores). Week 1 is this week's Monday.
+- Deload: every 4th week by default (4/5/6 choosable), 5/3/1's own week 4.
+  In a deload week a programme routine's suggestion becomes ~90% of last top
+  weight and about half the sets. 5/3/1 main lifts get the wave from the
+  training max (cycle TM +5 lb/2.5 kg upper, +10 lb/5 kg lower), set by set;
+  USE fills the open sets in order. Pre-fill from last time never changes.
+- On a poor or bad readiness estimate, Train offers "Go lighter" for today's
+  planned routine (session id kept in `light_sessions`); "Train as planned" is
+  one tap. No readiness score, no nudge.
+
+### Body measurements
+
+`body_measurements` (migration 0013): one row per site (waist, chest, arms,
+thighs, hips, neck) per entry, in `in` or `cm` as typed; shown in the unit that
+follows Settings (lb → in, kg → cm). A blank site is not stored. A trend needs
+two entries; one shows "One more entry for a trend". Then vs now pairs a
+progress photo with a measurement on the same local day (front pose first)
+and needs two such days. In export/backup as `body_measurements`, and in the
+coach summary. Logic in `lib/measurements.ts`, screen `app/home/measurements.tsx`
+(from Weight).
+
 ### Picking today's workout (Train → Pick today's workout)
 
 - Choose a split (Push, Pull, Upper, Lower, Full body, Arms, Chest & back,

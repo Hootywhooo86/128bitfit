@@ -36,11 +36,25 @@ Code: `lib/family/client.ts` (auth + feed calls, pure, tested), `lib/family/sess
 Fuel → Custom → FROM BITRECIPE reads `bitrecipe_items` (kind `recipe`) from the
 same account with a signed-in `GET /rest/v1/bitrecipe_items` (`select()` in
 `lib/family/client.ts`); row-level security returns only the user's own rows.
-Read-only: bitfit never writes to bitrecipe. `lib/bitrecipe.ts` maps a row to
+`lib/bitrecipe.ts` maps a row to
 a recipe and recomputes bitrecipe's ingredient fingerprint (`sigOf`) so a stale
 nutrition estimate is not used. Saved as food `bitrecipe-<id>`, per serving.
 The table comes from bitrecipe's `supabase/bitrecipe-sync.sql`; on an account
 without it the screen says so.
+
+Fuel → Meal plan (`lib/meal-plan.ts`, `db/bitrecipe-queries.ts`) reads the
+profile row (`kind=eq.profile&id=eq.me`) for `data.plan.days`
+(`{'YYYY-MM-DD': [recipeId…]}`, bitrecipe's `planDays()`), shows tonight and
+the week, and logs an imported recipe (`bitrecipe-<id>`) in one tap. "Plan vs
+targets" averages one serving of each planned recipe that has nutrition over
+the days that have one; the rest are named, never estimated.
+
+The **only write** bitfit makes: "Add this week's recipes to my grocery list".
+It reads `grocery/list`, appends `{ rid, servings, skip: [] }` for each planned
+recipe not already there (bitrecipe's own `addToList` shape — bitrecipe builds
+the lines, merges by aisle and skips the pantry), keeps every other field, and
+pushes it with `rpc/bitrecipe_push` stamped `Date.now()`. Newest edit wins, as
+in bitrecipe.
 
 ## When
 

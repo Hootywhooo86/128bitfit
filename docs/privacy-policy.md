@@ -48,9 +48,19 @@ storage and is never in an export.
 
 **Reading bitrecipe recipes.** When you tap "Show my bitrecipe recipes" in Fuel,
 bitfit reads the recipes bitrecipe saved to the same account (only your own
-rows). Nothing is written back. A recipe you bring in is saved on this phone;
-if bitfit estimates its nutrition, the recipe's title, servings and ingredients
-go to your own AI provider (Gemini first), the same way as any AI food estimate.
+rows). A recipe you bring in is saved on this phone; if bitfit estimates its
+nutrition, the recipe's title, servings and ingredients go to your own AI
+provider (Gemini first), the same way as any AI food estimate.
+
+**bitrecipe meal plan.** Fuel → Meal plan reads your bitrecipe meal plan (from
+your own bitrecipe profile row) and recipes. The one thing bitfit ever writes to
+bitrecipe is your grocery list, and only when you tap "Add this week's recipes
+to my grocery list": it reads the list, adds the week's planned recipes, and
+saves it back to your account, as bitrecipe itself does.
+
+**Body measurements** and training programmes are stored on this phone only and
+are included in your CSV/JSON export and backups. Measurements go into the
+coach summary (your own AI provider), like your weight does.
 
 ## Health Connect (Android)
 
