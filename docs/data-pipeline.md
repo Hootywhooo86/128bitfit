@@ -8,7 +8,8 @@ Reference for the offline databases and where things live. The product brief is
 | File | Source | Size | Contents |
 |------|--------|------|----------|
 | `assets/data/exercises.json` | [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain) | ~982 KB | 876 exercises |
-| `assets/data/foods.json` | [USDA FoodData Central](https://fdc.nal.usda.gov/) (public domain) | ~14.2 MB | 13,545 foods: Foundation + SR Legacy (API) and 5,431 FNDDS survey foods (bulk download) |
+| `assets/data/foods.json` | [USDA FoodData Central](https://fdc.nal.usda.gov/) (public domain) | ~19.9 MB | 16,009 foods: Foundation + SR Legacy (API), 5,431 FNDDS survey foods (bulk download) and 2,464 Canadian Nutrient File foods |
+| (same file, source `cnf`) | [Canadian Nutrient File 2026](https://open.canada.ca/data/en/dataset/a289fd54-060c-4a96-9fcf-b1c6e706426f), Health Canada | | Open Government Licence – Canada. Credit on the About screen: "Contains information licensed under the Open Government Licence – Canada". Never suggest endorsement. |
 
 Optional and gitignored: `assets/exercises/` image files (~120 MB). Paths in the
 JSON still reference relative image names, so the app works without them.
@@ -57,6 +58,7 @@ npm run check:usda                   # verify API key + ping FDC
 npm run build:foods                  # Foundation + SR Legacy → foods.json
 npm run build:foods -- --survey      # also FNDDS survey foods (API)
 npm run build:foods -- --survey-file=surveyDownload.json   # FNDDS from the bulk download, no key
+npm run build:foods -- --cnf-dir=path/to/cnf   # Canadian Nutrient File CSVs, unzipped, no key
 npm run build:foods -- --branded --max=5000
 npm run build:foods -- --debug
 
@@ -564,6 +566,15 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   fried with butter", "Pizza, cheese"). Their serving is the first real
   household portion (one large egg, 50 g), not FNDDS's "quantity not
   specified" average.
+- **Canadian Nutrient File** (`--cnf-dir`, source `cnf`, ids `cnf-<Food_Code>`):
+  Health Canada's 2026 CSV edition. Foods with `Food_Source_Code` 0 are
+  unchanged USDA copies and are skipped, so search doesn't show the same food
+  twice; what's kept is Canadian-analysed or Canada-adjusted (fortified milk,
+  cheddar grades, poutine, bannock, traditional foods). Nutrients are per 100 g
+  of edible portion. Portions come from `Measure_Weight_Conversion.csv`, type 6
+  (user-defined) only: in the 2026 edition the value is the measure's weight in
+  grams, not the 2015 factor ×100. Refuse (3) and yield (9) rows aren't portions.
+  Bundled and wiped on re-import like USDA, never preserved.
 - **Search online** (`lib/food-online.ts`), only when tapped: Open Food Facts
   (`search.openfoodfacts.org`, millions of products incl. Canada; ODbL, so
   only the one picked is kept, as with barcodes) and USDA FoodData Central
