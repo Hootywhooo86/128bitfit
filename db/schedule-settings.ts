@@ -13,3 +13,7 @@ export async function setDayPlan(weekday: number, plan: DayPlan): Promise<WeekPl
   await setSetting(KEY, JSON.stringify(week));
   return week;
 }
+
+export async function setWeekPlan(week: WeekPlan): Promise<void> {
+  await setSetting(KEY, JSON.stringify(week));
+}

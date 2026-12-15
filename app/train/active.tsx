@@ -340,14 +340,20 @@ export default function ActiveWorkoutScreen() {
                 }}
                 prSets={prSets}
                 onTrack={(mode) => void act(() => setSessionExerciseTrack(se.id, mode))}
-                onUseSuggestion={(weight, unit) =>
-                  void act(() =>
-                    Promise.all(
-                      se.sets
-                        .filter((st) => !st.completed && !st.isWarmup)
-                        .map((st) => updateSet(st.id, { weight, weightUnit: unit }))
-                    )
-                  )
+                onUseSuggestion={(sug) =>
+                  void act(() => {
+                    const open = se.sets.filter((st) => !st.completed && !st.isWarmup);
+                    if (sug.kind === 'plan') {
+                      // Set by set, in order: a 5/3/1 wave climbs.
+                      return Promise.all(
+                        open
+                          .slice(0, sug.sets.length)
+                          .map((st, i) => updateSet(st.id, { weight: sug.sets[i].weight, reps: sug.sets[i].reps, weightUnit: sug.unit }))
+                      );
+                    }
+                    if (sug.kind === 'reps') return Promise.resolve([]);
+                    return Promise.all(open.map((st) => updateSet(st.id, { weight: sug.weight, weightUnit: sug.unit })));
+                  })
                 }
                 onSave={(setId, patch) => {
                   // Written straight through without a reload, so stepping a

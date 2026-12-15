@@ -5,6 +5,9 @@ import { Label, MenuRow, Screen, SessionCard } from '@/components/ui';
 import { useDb } from '@/db/DatabaseProvider';
 import { listActiveInjuries } from '@/db/injury-queries';
 import { getWeekPlan } from '@/db/schedule-settings';
+import { getProgram } from '@/db/program-queries';
+import { LighterNudge } from '@/components/LighterNudge';
+import { programById, programHeadline, programWeek, type ProgramState } from '@/lib/programs';
 import { getSetting } from '@/db/settings-queries';
 import { countLibraryExercises } from '@/db/queries';
 import { ensureStarterRoutines } from '@/db/seed-routines';
@@ -37,20 +40,23 @@ export default function TrainScreen() {
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [activeInjuries, setActiveInjuries] = useState(0);
   const [hasPass, setHasPass] = useState(false);
+  const [program, setProgram] = useState<ProgramState | null>(null);
 
   const refresh = useCallback(async () => {
     if (!ready) return;
     setLoading(true);
     try {
       await ensureStarterRoutines();
-      const [r, session, exCount, week, hurts, pass] = await Promise.all([
+      const [r, session, exCount, week, hurts, pass, prog] = await Promise.all([
         listRoutines(),
         getInProgressSession(),
         countLibraryExercises(),
         getWeekPlan(),
         listActiveInjuries(),
         getSetting('gym_pass'),
+        getProgram(),
       ]);
+      setProgram(prog);
       setRoutines(r);
       setInProgress(session);
       setExerciseCount(exCount);
@@ -97,6 +103,8 @@ export default function TrainScreen() {
   const routineIds = new Set(routines.map((r) => r.id));
   const todays = plan ? planFor(plan, new Date(), routineIds) : null;
   const todaysRoutine = todays && todays !== 'rest' ? routines.find((r) => r.id === todays) : undefined;
+  const programT = program ? programById(program.templateId) : null;
+  const programLine = program && programT ? programHeadline(programT, programWeek(program, new Date())) : null;
 
   return (
     <Screen section="Train">
@@ -117,7 +125,7 @@ export default function TrainScreen() {
       ) : todaysRoutine ? (
         <SessionCard
           title={todaysRoutine.name.toUpperCase()}
-          sub="Planned for today · or pick something else"
+          sub={programLine ? `${programLine} · planned for today` : 'Planned for today · or pick something else'}
           action="START WORKOUT"
           onPress={() => router.push({ pathname: '/train/preview', params: { id: todaysRoutine.id } })}
         />
@@ -133,6 +141,8 @@ export default function TrainScreen() {
           onPress={() => router.push('/train/start')}
         />
       )}
+
+      {!inProgress && todaysRoutine ? <LighterNudge routineId={todaysRoutine.id} /> : null}
 
       {inProgress ? (
         <MenuRow icon="✕" name="Discard session" sub="Nothing logged is kept" onPress={onDiscard} />
@@ -186,6 +196,13 @@ export default function TrainScreen() {
         sub="Which routine on which day"
         value={plan ? `${sessionsPerWeek(plan, routineIds)}/wk` : undefined}
         onPress={() => router.push('/train/schedule')}
+      />
+      <MenuRow
+        icon="▣"
+        name="Programs"
+        sub="PPL, Upper/Lower, 5/3/1, Full body — with deload weeks"
+        value={programT ? programT.short : undefined}
+        onPress={() => router.push('/train/programs')}
       />
       <MenuRow
         icon="✦"

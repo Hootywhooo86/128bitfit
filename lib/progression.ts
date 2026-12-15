@@ -22,7 +22,9 @@ import type { LastPerformance } from './set-prefill';
 export type Suggestion =
   | { kind: 'up' | 'deload'; weight: number; unit: string; reason: string }
   | { kind: 'hold'; weight: number; unit: string; reason: string }
-  | { kind: 'reps'; reps: number; reason: string };
+  | { kind: 'reps'; reps: number; reason: string }
+  /** A programme's prescription, set by set (5/3/1 waves). */
+  | { kind: 'plan'; label: string; unit: string; sets: { weight: number; reps: number }[]; reason: string };
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
 const clean = (n: number) => Math.round(n * 100) / 100;
@@ -35,7 +37,7 @@ export function weightStep(unit: string, equipment: string | null): number {
 }
 
 /** The heaviest weight in a session and the reps done at it. */
-function topWeight(p: LastPerformance): { weight: number; reps: number[]; unit: string } | null {
+export function topWeight(p: LastPerformance): { weight: number; reps: number[]; unit: string } | null {
   const weighted = p.sets.filter((s) => s.weight != null && s.weight > 0 && s.reps != null);
   if (weighted.length === 0) return null;
   const weight = Math.max(...weighted.map((s) => s.weight as number));

@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Card, Label, Note, Screen, Stat3 } from '@/components/ui';
+import { Card, Label, MenuRow, Note, Screen, Stat3 } from '@/components/ui';
 import { useDb } from '@/db/DatabaseProvider';
 import { getWeekPlan } from '@/db/schedule-settings';
 import { listRoutines } from '@/db/workout-queries';
@@ -57,6 +57,7 @@ export default function ScheduleScreen() {
         Tied to weekdays: whatever is planned for today shows on the Train tab. Miss a day and it
         stays missed — the plan does not shuffle itself.
       </Note>
+      <MenuRow icon="▣" name="Use a programme" sub="PPL, Upper/Lower, 5/3/1, Full body — fills this week in" href="/train/programs" />
       <Label>PLANNED</Label>
       <Stat3
         items={[

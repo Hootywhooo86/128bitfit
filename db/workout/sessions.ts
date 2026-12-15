@@ -33,6 +33,7 @@ import {
 } from '../schema';
 import { widgetsChanged } from '@/lib/widget-refresh';
 import { getRoutineExercises } from './routines';
+import { programContext, programSuggestion } from '../program-queries';
 import { getLastPerformance, forTrack } from './session-exercises';
 
 export type SessionExerciseWithMeta = SessionExercise & {
@@ -133,6 +134,8 @@ export async function loadActiveWorkout(sessionId: string): Promise<ActiveWorkou
     setsBySe.set(row.sessionExerciseId, list);
   }
 
+  const program = await programContext(session.id, session.startedAt ? new Date(session.startedAt) : null);
+
   const exerciseList: SessionExerciseWithMeta[] = seRows.map((se) => {
     const images = (() => {
       try {
@@ -159,10 +162,17 @@ export async function loadActiveWorkout(sessionId: string): Promise<ActiveWorkou
       best: bests.get(se.exerciseId) ?? null,
       sets: setsBySe.get(se.id) ?? [],
       lastPerformance: histories.get(se.exerciseId)?.[0] ?? null,
-      suggestion: suggestNext({
-        history: histories.get(se.exerciseId) ?? [],
-        targetReps: targetReps.get(se.exerciseId) ?? null,
+      suggestion: programSuggestion({
+        ctx: program,
+        routineId: session.routineId,
+        exerciseId: se.exerciseId,
         equipment: se.equipment,
+        history: histories.get(se.exerciseId) ?? [],
+        base: suggestNext({
+          history: histories.get(se.exerciseId) ?? [],
+          targetReps: targetReps.get(se.exerciseId) ?? null,
+          equipment: se.equipment,
+        }),
       }),
     };
   });
