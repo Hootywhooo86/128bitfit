@@ -14,6 +14,13 @@ import {
   type BitrecipeNutrition,
 } from '@/lib/bitrecipe';
 import { family } from '@/lib/family';
+import {
+  addRecipesToGrocery,
+  parseGrocery,
+  parsePlan,
+  type PlanDays,
+  type ServingNutrition,
+} from '@/lib/meal-plan';
 
 /** The last list fetched, so opening one recipe needs no second download. */
 const lastFetched = new Map<string, BitRecipe>();
@@ -92,4 +99,53 @@ export async function saveBitrecipeFood(r: BitRecipe, n: BitrecipeNutrition): Pr
     },
     id
   );
+}
+
+/** The meal plan from bitrecipe's profile on this 128bit account. Needs a connection. */
+export async function fetchMealPlan(): Promise<PlanDays> {
+  const rows = await family.select<{ data: unknown }>('bitrecipe_items', 'kind=eq.profile&id=eq.me&deleted=eq.false&select=data&limit=1');
+  return parsePlan(rows[0]?.data ?? null);
+}
+
+/**
+ * Adds these recipes to bitrecipe's grocery list — the one write bitfit makes
+ * to the account. Reads the list first so nothing on it is lost, then pushes
+ * it back stamped now, which is how bitrecipe itself saves an edit.
+ */
+export async function addToBitrecipeGrocery(recipes: readonly Pick<BitRecipe, 'id' | 'servings'>[]): Promise<number> {
+  const rows = await family.select<{ data: unknown }>('bitrecipe_items', 'kind=eq.grocery&id=eq.list&select=data&limit=1');
+  const { list, added } = addRecipesToGrocery(parseGrocery(rows[0]?.data ?? null), recipes);
+  if (added === 0) return 0;
+  await family.rpc('bitrecipe_push', {
+    items: [{ kind: 'grocery', id: 'list', data: list, deleted: false, modified: Date.now() }],
+  });
+  return added;
+}
+
+/** Per-serving nutrition bitfit can count: an imported recipe's own, else bitrecipe's current estimate. */
+export async function servingNutrition(recipes: readonly BitRecipe[]): Promise<Map<string, ServingNutrition>> {
+  const imported = await db.select().from(foods).where(like(foods.id, 'bitrecipe-%'));
+  const byId = new Map(imported.map((f) => [f.id, f]));
+  const out = new Map<string, ServingNutrition>();
+  for (const r of recipes) {
+    const f = byId.get(bitfitFoodId(r.id));
+    if (f) {
+      try {
+        const n = JSON.parse(f.nutrients ?? '{}') as { calories?: number | null; protein?: number | null };
+        if (typeof n.calories === 'number') {
+          out.set(r.id, { calories: n.calories, protein: typeof n.protein === 'number' ? n.protein : null });
+          continue;
+        }
+      } catch {
+        /* fall through to bitrecipe's estimate */
+      }
+    }
+    if (r.nutrition && !r.nutritionStale) out.set(r.id, { calories: r.nutrition.calories, protein: r.nutrition.protein });
+  }
+  return out;
+}
+
+export async function importedBitrecipeFood(recipeId: string): Promise<Food | null> {
+  const rows = await db.select().from(foods).where(eq(foods.id, bitfitFoodId(recipeId))).limit(1);
+  return rows[0] ?? null;
 }
