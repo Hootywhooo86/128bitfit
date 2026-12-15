@@ -21,6 +21,7 @@ import {
   foods,
   injuries,
   progressPhotos,
+  bodyMeasurements,
   routineExercises,
   routines,
   sessionExercises,
@@ -151,6 +152,7 @@ export async function applyRestore(
   await addNew('coach messages', coachMessages, plan.coachMessages);
   await addNew('injuries', injuries, plan.injuries);
   await addNew('progress photos', progressPhotos, plan.progressPhotos);
+  await addNew('body measurements', bodyMeasurements, plan.bodyMeasurements);
   const newCardio = await addNew('cardio sessions', cardioSessions, plan.cardioSessions, (r) => ({
     ...r,
     pausedAt: null,

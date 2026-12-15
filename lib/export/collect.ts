@@ -29,6 +29,7 @@ import {
   foods,
   injuries,
   progressPhotos,
+  bodyMeasurements,
   routineExercises,
   routines,
   sessionExercises,
@@ -161,6 +162,7 @@ export async function collectExport(): Promise<ExportTable[]> {
     .orderBy(asc(coachMessages.createdAt));
   const injuryRows = await db.select().from(injuries).orderBy(asc(injuries.startedAt));
   const photoRows = await db.select().from(progressPhotos).orderBy(asc(progressPhotos.takenAt));
+  const measurementRows = await db.select().from(bodyMeasurements).orderBy(asc(bodyMeasurements.measuredAt));
   // Exercises you made are your data, unlike the bundled catalogue.
   const customRows = await db
     .select()
@@ -335,6 +337,18 @@ export async function collectExport(): Promise<ExportTable[]> {
       name: 'progress_photos',
       columns: ['id', 'pose', 'taken_at', 'file'],
       rows: photoRows.map((r) => ({ id: r.id, pose: r.pose, taken_at: r.takenAt, file: r.uri })),
+    },
+    {
+      name: 'body_measurements',
+      columns: ['id', 'site', 'value', 'unit', 'measured_at', 'note'],
+      rows: measurementRows.map((r) => ({
+        id: r.id,
+        site: r.site,
+        value: r.value,
+        unit: r.unit,
+        measured_at: r.measuredAt,
+        note: r.note,
+      })),
     },
     {
       name: 'custom_exercises',

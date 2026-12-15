@@ -3,6 +3,8 @@ import { getCardioSession, listCardioSessions } from './cardio-queries';
 import { getDayFuelSummary } from './food-queries';
 import { getCardioSettings } from './map-settings';
 import { getTellCoach, listActiveInjuries } from './injury-queries';
+import { listMeasurements } from './measurement-queries';
+import { measurementSummary, tapeUnitFor } from '@/lib/measurements';
 import { getAppSettings } from './settings-queries';
 import { getLatestWeightEntry, formatWeight } from './weight-queries';
 import { getLastCompletedWorkoutSummary } from './workout-queries';
@@ -62,7 +64,7 @@ export async function buildCoachContext(
   mode: CoachMode,
   opts: { cardioId?: string | null } = {}
 ): Promise<CoachContextSummary> {
-  const [settings, fuel, lastWorkout, weight, tellCoach, hurts, cardio, cardioCfg, focusCardio] = await Promise.all([
+  const [settings, fuel, lastWorkout, weight, tellCoach, hurts, cardio, cardioCfg, focusCardio, tape] = await Promise.all([
     getAppSettings(),
     getDayFuelSummary(new Date()),
     getLastCompletedWorkoutSummary(),
@@ -72,6 +74,7 @@ export async function buildCoachContext(
     listCardioSessions(100),
     getCardioSettings(),
     opts.cardioId ? getCardioSession(opts.cardioId) : Promise.resolve(null),
+    listMeasurements(),
   ]);
 
   const today = {
@@ -169,6 +172,13 @@ export async function buildCoachContext(
   } else {
     lines.push('', 'Recent weight: none logged yet');
   }
+
+  // Tape measurements only when there are some; a trend only from two entries.
+  const tapeLines = measurementSummary(
+    tape.map((m) => ({ ...m, measuredAt: new Date(m.measuredAt) })),
+    tapeUnitFor(settings.units)
+  );
+  if (tapeLines.length) lines.push('', 'Body measurements:', ...tapeLines.map((l) => `- ${l}`));
 
   if (tellCoach && hurts.length > 0) {
     // What the user logged, in their words. The coach programs around it; it

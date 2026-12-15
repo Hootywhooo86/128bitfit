@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('dotenv', () => ({ config: () => ({}) }));
 
-// @ts-expect-error — plain .mjs build script, no types
 const { cnfFoods, parseCsv } = await import('./build-food-db.mjs');
 
 const names = [
