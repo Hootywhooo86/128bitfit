@@ -226,6 +226,12 @@ export default function FuelScreen() {
         because it is the thing you look at after logging, not before.
       */}
       <MenuRow
+        icon="▤"
+        name="Meal plan"
+        sub="Tonight and this week from bitrecipe · log in one tap"
+        onPress={() => router.push('/fuel/meal-plan')}
+      />
+      <MenuRow
         icon="▥"
         name="Detailed nutrition"
         sub={`Every vitamin and mineral ${

@@ -19,7 +19,7 @@ import {
   weightInKg,
 } from '@/db/weight-queries';
 import { colors, spacing, themedStyles } from '@/lib/theme';
-import { Screen } from '@/components/ui';
+import { MenuRow, Screen } from '@/components/ui';
 import { healthWeight } from '@/lib/health/use-weight';
 import { formatKg, latestWeight, type WeightReading } from '@/lib/weight-source';
 import { HEALTH_APP } from '@/lib/health/platform';
@@ -152,6 +152,15 @@ export default function WeightLogScreen() {
       <Pressable style={[styles.add, busy && { opacity: 0.6 }]} onPress={() => void onAdd()}>
         <Text style={styles.addText}>{busy ? 'Saving…' : 'Add weigh-in'}</Text>
       </Pressable>
+
+      <View style={{ marginTop: spacing.lg }}>
+        <MenuRow
+          icon="↔"
+          name="Body measurements"
+          sub="Waist, chest, arms, thighs, hips, neck — trends and then vs now"
+          href="/home/measurements"
+        />
+      </View>
 
       <Text style={styles.section}>Recent</Text>
       {entries.length === 0 ? (

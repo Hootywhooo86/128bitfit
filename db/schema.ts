@@ -206,6 +206,24 @@ export const progressPhotos = sqliteTable('progress_photos', {
   takenAt: integer('taken_at', { mode: 'timestamp' }).notNull(),
 });
 
+export const MEASUREMENT_SITES = ['waist', 'chest', 'arms', 'thighs', 'hips', 'neck'] as const;
+export type MeasurementSite = (typeof MEASUREMENT_SITES)[number];
+
+/**
+ * Tape measurements. One row per site per time measured, so a day you only did
+ * your waist stores only your waist — nothing is filled in for the rest.
+ */
+export const bodyMeasurements = sqliteTable('body_measurements', {
+  id: text('id').primaryKey(),
+  site: text('site', { enum: MEASUREMENT_SITES }).notNull(),
+  /** As entered, in `unit`. */
+  value: real('value').notNull(),
+  unit: text('unit', { enum: ['cm', 'in'] }).notNull().default('in'),
+  measuredAt: integer('measured_at', { mode: 'timestamp' }).notNull(),
+  note: text('note'),
+});
+
+export type BodyMeasurement = typeof bodyMeasurements.$inferSelect;
 export type Injury = typeof injuries.$inferSelect;
 export type ProgressPhoto = typeof progressPhotos.$inferSelect;
 export type Exercise = typeof exercises.$inferSelect;

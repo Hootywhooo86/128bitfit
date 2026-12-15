@@ -104,6 +104,14 @@ export type RestorePlan = {
     resolvedAt: Date | null;
   }[];
   progressPhotos: { id: string; pose: 'front' | 'side' | 'back'; uri: string; takenAt: Date }[];
+  bodyMeasurements: {
+    id: string;
+    site: 'waist' | 'chest' | 'arms' | 'thighs' | 'hips' | 'neck';
+    value: number;
+    unit: 'cm' | 'in';
+    measuredAt: Date;
+    note: string | null;
+  }[];
   customExercises: {
     id: string;
     name: string;
@@ -409,6 +417,15 @@ export function planRestore(text: string, documentDir: string): RestorePlan {
       const takenAt = date(r.taken_at);
       if (!id || !uri || !takenAt) return null;
       return { id, pose: oneOf(r.pose, ['front', 'side', 'back'] as const, 'front'), uri, takenAt };
+    }),
+    bodyMeasurements: take('body_measurements', (r) => {
+      const id = str(r.id);
+      const value = num(r.value);
+      const measuredAt = date(r.measured_at);
+      const sites = ['waist', 'chest', 'arms', 'thighs', 'hips', 'neck'] as const;
+      const site = sites.find((x) => x === r.site);
+      if (!id || !site || value == null || value <= 0 || !measuredAt) return null;
+      return { id, site, value, unit: r.unit === 'cm' ? ('cm' as const) : ('in' as const), measuredAt, note: str(r.note) };
     }),
     customExercises: take('custom_exercises', (r) => {
       const id = str(r.id);

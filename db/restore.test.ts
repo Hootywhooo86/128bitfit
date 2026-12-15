@@ -102,6 +102,8 @@ function seedEverything() {
     T('2026-08-20T00:00:00Z'));
   q(`insert into progress_photos (id, pose, uri, taken_at) values ('p1', 'front', ?, ?)`,
     `${OLD_DIR}progress-photos/p1.jpg`, T('2026-09-01T07:00:00Z'));
+  q(`insert into body_measurements (id, site, value, unit, measured_at, note) values ('bm1', 'waist', 34.5, 'in', ?, null)`,
+    T('2026-09-01T07:05:00Z'));
   q(`insert into cardio_sessions (id, sport, status, started_at, ended_at, distance_m, moving_s, elapsed_s, elev_gain_m, manual, notes)
      values ('k1', 'walk', 'finished', 1790000000000, 1790001800000, 2400, 1700, 1800, 12, 0, null)`);
   q(`insert into cardio_points (session_id, t, lat, lon, alt, accuracy, speed, segment)

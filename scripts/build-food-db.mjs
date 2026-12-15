@@ -15,6 +15,11 @@
  *       adds FNDDS survey foods from USDA's bulk download (no API key) to the
  *       existing foods.json: FoodData_Central_survey_food_json_<date>.zip from
  *       https://fdc.nal.usda.gov/download-datasets, unzipped.
+ *   node scripts/build-food-db.mjs --cnf-dir=PATH
+ *       adds Health Canada's Canadian Nutrient File (2026 CSV edition, unzipped)
+ *       as source "cnf". Foods that are unchanged copies of USDA records
+ *       (Food_Source_Code 0) are skipped: they are already here as SR Legacy.
+ *       Open Government Licence – Canada; the About screen carries the credit.
  *   node scripts/build-food-db.mjs --debug
  *
  * Important USDA constraints handled here:
@@ -48,6 +53,7 @@ const debug = args.includes("--debug");
 const maxArg = args.find((a) => a.startsWith("--max="));
 const surveyFileArg = args.find((a) => a.startsWith("--survey-file="));
 const portionFiles = args.filter((a) => a.startsWith("--portions-file=")).map((a) => a.split("=").slice(1).join("="));
+const cnfDirArg = args.find((a) => a.startsWith("--cnf-dir="));
 const maxFoods = maxArg ? Number(maxArg.split("=")[1]) : Infinity;
 
 /** nutrientId → our key. Mapped client-side; never sent as >25 filter IDs. */
@@ -473,7 +479,144 @@ async function addPortions(files) {
   log("  Update db/data-manifest.ts (count, checksum, bytes) and run npm run verify:import.");
 }
 
+/** CNF nutrient code → our key. Amounts are per 100 g of edible portion. */
+export const CNF_NUTRIENT_MAP = {
+  208: "calories",
+  203: "protein",
+  204: "fat",
+  205: "carb",
+  291: "fiber",
+  269: "sugars",
+  606: "saturated_fat",
+  605: "trans_fat",
+  601: "cholesterol",
+  307: "sodium",
+  306: "potassium",
+  301: "calcium",
+  303: "iron",
+  304: "magnesium",
+  305: "phosphorus",
+  309: "zinc",
+  312: "copper",
+  315: "manganese",
+  317: "selenium",
+  401: "vitamin_c",
+  404: "thiamin",
+  405: "riboflavin",
+  406: "niacin",
+  410: "pantothenic_acid",
+  415: "vitamin_b6",
+  435: "folate",
+  418: "vitamin_b12",
+  320: "vitamin_a",
+  328: "vitamin_d",
+  323: "vitamin_e",
+  430: "vitamin_k",
+};
+
+/** Minimal CSV reader: quoted fields, doubled quotes, BOM. CNF needs no more. */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let q = false;
+  const s = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === '"' && s[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') q = false;
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && s[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.length > 1 || row[0] !== "") rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  const [head, ...body] = rows;
+  return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] ?? ""])));
+}
+
+/**
+ * Turn the CNF tables into food records. Pure, so the mapping is tested
+ * without the 30 MB download. Measure weights are grams (CNF 2026 publishes
+ * the weight itself, not the old ×100 factor); refuse (3) and yield (9) rows
+ * are bookkeeping, only user-defined measures (6) are portions.
+ */
+export function cnfFoods({ names, amounts, measures, conversions }) {
+  const nutrientsByFood = new Map();
+  for (const a of amounts) {
+    const key = CNF_NUTRIENT_MAP[Number(a.Nutrient_Code)];
+    if (!key) continue;
+    const v = Number(a.Nutrient_Amount);
+    if (a.Nutrient_Amount === "" || !Number.isFinite(v)) continue;
+    let n = nutrientsByFood.get(a.Food_Code);
+    if (!n) nutrientsByFood.set(a.Food_Code, (n = emptyNutrients()));
+    n[key] = Math.round(v * 10000) / 10000;
+  }
+  const measureLabel = new Map(measures.map((m) => [m.Measure_Code, m.Measure_Description_and_Unit_EN.trim()]));
+  const portionsByFood = new Map();
+  for (const c of conversions) {
+    if (c.Measure_Type_Code !== "6") continue;
+    const grams = Number(c.Measure_Weight_Conversion);
+    const label = measureLabel.get(c.Measure_Code);
+    if (!label || !(grams > 0)) continue;
+    const list = portionsByFood.get(c.Food_Code) ?? [];
+    if (list.length >= 8 || list.some((p) => p.label.toLowerCase() === label.toLowerCase())) continue;
+    list.push({ label, grams: Math.round(grams * 10) / 10 });
+    portionsByFood.set(c.Food_Code, list);
+  }
+  const out = [];
+  let skippedUsdaCopy = 0;
+  let skippedNoEnergy = 0;
+  for (const f of names) {
+    if (f.Food_Source_Code === "0") { skippedUsdaCopy++; continue; }
+    const nutrients = nutrientsByFood.get(f.Food_Code);
+    if (!nutrients || nutrients.calories == null) { skippedNoEnergy++; continue; }
+    const portions = portionsByFood.get(f.Food_Code);
+    const name = f.Food_Description_EN.trim();
+    out.push({
+      id: `cnf-${f.Food_Code}`,
+      source_id: f.Food_Code,
+      name,
+      description: f.Alternate_Description_EN?.trim() ? `${name} (${f.Alternate_Description_EN.trim()})` : name,
+      source: "cnf",
+      barcode: null,
+      gtin: null,
+      brand: null,
+      serving_size: portions?.[0]?.grams ?? 100,
+      serving_unit: "g",
+      nutrition_basis: "per_100g",
+      nutrients,
+      ...(portions ? { portions } : {}),
+    });
+  }
+  return { foods: out, skippedUsdaCopy, skippedNoEnergy };
+}
+
+async function addCnf(dir) {
+  const read = async (f) => parseCsv(await readFile(join(dir, f), "utf8"));
+  const { foods: cnf, skippedUsdaCopy, skippedNoEnergy } = cnfFoods({
+    names: await read("Food_Name.csv"),
+    amounts: await read("Nutrient_Amount.csv"),
+    measures: await read("Measure_Name.csv"),
+    conversions: await read("Measure_Weight_Conversion.csv"),
+  });
+  const existing = JSON.parse(await readFile(OUT_JSON, "utf8")).filter((f) => f.source !== "cnf");
+  const all = existing.concat(cnf);
+  const json = JSON.stringify(all, null, 2) + "\n";
+  await writeFile(OUT_JSON, json, "utf8");
+  log(`CNF foods: ${cnf.length} (skipped ${skippedUsdaCopy} unchanged USDA copies, ${skippedNoEnergy} with no energy). Total: ${all.length}`);
+  log(`  file size: ${(Buffer.byteLength(json) / 1024 / 1024).toFixed(2)} MB`);
+  log("  Update db/data-manifest.ts (count, checksum, bytes) and run npm run verify:import.");
+}
+
 async function main() {
+  if (cnfDirArg) return addCnf(cnfDirArg.split("=").slice(1).join("="));
   if (portionFiles.length) return addPortions(portionFiles);
   if (surveyFileArg) return addSurveyFile(surveyFileArg.split("=").slice(1).join("="));
   const apiKey = process.env.FDC_API_KEY?.trim();
@@ -561,7 +704,9 @@ async function main() {
   log(`  file size:         ${(bytes / 1024 / 1024).toFixed(2)} MB (${bytes} bytes)`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

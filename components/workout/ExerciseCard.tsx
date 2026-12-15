@@ -18,6 +18,7 @@ import { formatLoadDistance, loadDistance, type TrackMode } from '@/lib/track-mo
 import { colors } from '@/lib/theme';
 import type { SetPatch, SetValues } from './types';
 import { activeWorkoutStyles as styles } from './active-styles';
+import type { Suggestion } from '@/lib/progression';
 import { SetRow } from './SetRow';
 
 export function ExerciseCard({
@@ -74,7 +75,7 @@ export function ExerciseCard({
   onSave: (setId: string, patch: SetPatch) => void;
   onTrack: (mode: TrackMode) => void;
   /** Puts the suggested weight into every set not yet ticked. */
-  onUseSuggestion?: (weight: number, unit: string) => void;
+  onUseSuggestion?: (suggestion: Suggestion) => void;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState(se.notes ?? '');
@@ -350,11 +351,34 @@ function SuggestionLine({
   onUse,
 }: {
   se: SessionExerciseWithMeta;
-  onUse?: (weight: number, unit: string) => void;
+  onUse?: (suggestion: Suggestion) => void;
 }) {
   const s = se.suggestion;
   const open = se.sets.filter((x) => !x.completed);
   if (!s || open.length === 0) return null;
+  if (s.kind === 'plan') {
+    const fmt = s.sets.map((x) => `${x.weight}×${x.reps}`).join(' · ');
+    return (
+      <View style={styles.suggestRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.suggestHead}>
+            {s.label}: {fmt} {s.unit}
+          </Text>
+          <Text style={styles.suggestWhy}>{s.reason}</Text>
+        </View>
+        {onUse ? (
+          <Pressable
+            style={styles.suggestBtn}
+            hitSlop={6}
+            onPress={() => onUse(s)}
+            accessibilityLabel={`Use ${fmt} ${s.unit} for the open sets`}
+          >
+            <Text style={styles.suggestBtnText}>USE</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
   const head =
     s.kind === 'reps'
       ? `NEXT: ${s.reps} REPS`
@@ -374,7 +398,7 @@ function SuggestionLine({
         <Pressable
           style={styles.suggestBtn}
           hitSlop={6}
-          onPress={() => onUse(s.weight, s.unit)}
+          onPress={() => onUse(s)}
           accessibilityLabel={`Use ${s.weight} ${s.unit} for the remaining sets`}
         >
           <Text style={styles.suggestBtnText}>USE</Text>

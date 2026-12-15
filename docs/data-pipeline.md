@@ -8,7 +8,8 @@ Reference for the offline databases and where things live. The product brief is
 | File | Source | Size | Contents |
 |------|--------|------|----------|
 | `assets/data/exercises.json` | [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain) | ~982 KB | 876 exercises |
-| `assets/data/foods.json` | [USDA FoodData Central](https://fdc.nal.usda.gov/) (public domain) | ~14.2 MB | 13,545 foods: Foundation + SR Legacy (API) and 5,431 FNDDS survey foods (bulk download) |
+| `assets/data/foods.json` | [USDA FoodData Central](https://fdc.nal.usda.gov/) (public domain) | ~19.9 MB | 16,009 foods: Foundation + SR Legacy (API), 5,431 FNDDS survey foods (bulk download) and 2,464 Canadian Nutrient File foods |
+| (same file, source `cnf`) | [Canadian Nutrient File 2026](https://open.canada.ca/data/en/dataset/a289fd54-060c-4a96-9fcf-b1c6e706426f), Health Canada | | Open Government Licence – Canada. Credit on the About screen: "Contains information licensed under the Open Government Licence – Canada". Never suggest endorsement. |
 
 Optional and gitignored: `assets/exercises/` image files (~120 MB). Paths in the
 JSON still reference relative image names, so the app works without them.
@@ -57,6 +58,7 @@ npm run check:usda                   # verify API key + ping FDC
 npm run build:foods                  # Foundation + SR Legacy → foods.json
 npm run build:foods -- --survey      # also FNDDS survey foods (API)
 npm run build:foods -- --survey-file=surveyDownload.json   # FNDDS from the bulk download, no key
+npm run build:foods -- --cnf-dir=path/to/cnf   # Canadian Nutrient File CSVs, unzipped, no key
 npm run build:foods -- --branded --max=5000
 npm run build:foods -- --debug
 
@@ -564,6 +566,15 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   fried with butter", "Pizza, cheese"). Their serving is the first real
   household portion (one large egg, 50 g), not FNDDS's "quantity not
   specified" average.
+- **Canadian Nutrient File** (`--cnf-dir`, source `cnf`, ids `cnf-<Food_Code>`):
+  Health Canada's 2026 CSV edition. Foods with `Food_Source_Code` 0 are
+  unchanged USDA copies and are skipped, so search doesn't show the same food
+  twice; what's kept is Canadian-analysed or Canada-adjusted (fortified milk,
+  cheddar grades, poutine, bannock, traditional foods). Nutrients are per 100 g
+  of edible portion. Portions come from `Measure_Weight_Conversion.csv`, type 6
+  (user-defined) only: in the 2026 edition the value is the measure's weight in
+  grams, not the 2015 factor ×100. Refuse (3) and yield (9) rows aren't portions.
+  Bundled and wiped on re-import like USDA, never preserved.
 - **Search online** (`lib/food-online.ts`), only when tapped: Open Food Facts
   (`search.openfoodfacts.org`, millions of products incl. Canada; ODbL, so
   only the one picked is kept, as with barcodes) and USDA FoodData Central
@@ -600,6 +611,32 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   **Cronometer** "Food & Recipe Entries" per food; **MyFitnessPal** "Nutrition
   Summary" per meal (its export has no foods). Unknown macros stay unknown;
   re-importing adds nothing; imported meals are not pushed to Health Connect.
+
+### Programs, deloads and the lighter-session nudge
+
+- `lib/programs.ts`: PPL (6 days), Upper/Lower (4), 5/3/1 (4) and Full body
+  3×/week. Applying one (`db/program-queries.ts`) makes ordinary routines
+  ("PPL · Push"), writes the weekly schedule (other days rest) and saves
+  `program` in settings (exports and restores). Week 1 is this week's Monday.
+- Deload: every 4th week by default (4/5/6 choosable), 5/3/1's own week 4.
+  In a deload week a programme routine's suggestion becomes ~90% of last top
+  weight and about half the sets. 5/3/1 main lifts get the wave from the
+  training max (cycle TM +5 lb/2.5 kg upper, +10 lb/5 kg lower), set by set;
+  USE fills the open sets in order. Pre-fill from last time never changes.
+- On a poor or bad readiness estimate, Train offers "Go lighter" for today's
+  planned routine (session id kept in `light_sessions`); "Train as planned" is
+  one tap. No readiness score, no nudge.
+
+### Body measurements
+
+`body_measurements` (migration 0013): one row per site (waist, chest, arms,
+thighs, hips, neck) per entry, in `in` or `cm` as typed; shown in the unit that
+follows Settings (lb → in, kg → cm). A blank site is not stored. A trend needs
+two entries; one shows "One more entry for a trend". Then vs now pairs a
+progress photo with a measurement on the same local day (front pose first)
+and needs two such days. In export/backup as `body_measurements`, and in the
+coach summary. Logic in `lib/measurements.ts`, screen `app/home/measurements.tsx`
+(from Weight).
 
 ### Picking today's workout (Train → Pick today's workout)
 
