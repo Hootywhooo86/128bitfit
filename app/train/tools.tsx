@@ -35,13 +35,13 @@ export default function TrainToolsScreen() {
         onPress={() => router.push('/train/plates')}
       />
       <MenuRow
-        icon="▲"
+        icon="dumbbell"
         name="Warm-up sets"
         sub="Ramp to your working weight"
         onPress={() => router.push('/train/warmup')}
       />
       <MenuRow
-        icon="◷"
+        icon="timer"
         name="Rest timer"
         sub="Default length, sound, vibration"
         value={restSecs != null ? `${restSecs}s` : undefined}
@@ -50,7 +50,7 @@ export default function TrainToolsScreen() {
 
       <Label>BODY</Label>
       <MenuRow
-        icon="◐"
+        icon="moon"
         name="Readiness"
         sub="Sleep and heart rate"
         onPress={() => router.push('/train/readiness')}

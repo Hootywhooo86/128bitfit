@@ -1,4 +1,6 @@
 import { useRouter } from 'expo-router';
+import { PixelIcon } from './PixelIcon';
+import { iconForGlyph } from '@/lib/pixel-icons';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,7 +58,7 @@ export function TopBar({
 
       <View style={[s.side, s.right]}>
         {right === 'gear' ? (
-          <BarKey glyph="⚙" label="Settings" onPress={() => router.push('/settings')} />
+          <BarKey glyph="gear" label="Settings" onPress={() => router.push('/settings')} />
         ) : null}
       </View>
       <View style={s.ruleHi} />
@@ -82,7 +84,11 @@ function BarKey({ glyph, label, onPress }: { glyph: string; label: string; onPre
             hi={pixel.bevelHi}
             lo={pixel.bevelLo}
           />
-          <Text style={s.btnT}>{glyph}</Text>
+          {iconForGlyph(glyph) && glyph !== "‹" ? (
+            <PixelIcon name={iconForGlyph(glyph)!} size={16} color={colors.text} />
+          ) : (
+            <Text style={s.btnT}>{glyph}</Text>
+          )}
         </View>
       )}
     </Pressable>

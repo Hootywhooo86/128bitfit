@@ -1,4 +1,6 @@
 import { useRouter } from 'expo-router';
+import { PixelIcon } from './PixelIcon';
+import { iconForGlyph } from '@/lib/pixel-icons';
 import React from 'react';
 import {
   Pressable,
@@ -194,7 +196,15 @@ export function MenuRow({
       {({ pressed }) => (
         <>
           <BoxFrame pressed={pressed} />
-          {icon ? <Text style={s.mrowIc}>{icon}</Text> : null}
+          {icon ? (
+            iconForGlyph(icon) ? (
+              <View style={s.mrowIcBox}>
+                <PixelIcon name={iconForGlyph(icon)!} size={16} color={colors.textMuted} />
+              </View>
+            ) : (
+              <Text style={s.mrowIc}>{icon}</Text>
+            )
+          ) : null}
           <View style={s.mrowTx}>
             <Text style={s.mrowN}>{name}</Text>
             {sub ? <Text style={s.mrowS}>{sub}</Text> : null}
@@ -396,7 +406,13 @@ export function QuickActions({
                 hi={pixel.bevelHi}
                 lo={pixel.bevelLo}
               />
-              <Text style={s.qaIc}>{it.icon}</Text>
+              {iconForGlyph(it.icon) ? (
+                <View style={s.qaIcBox}>
+                  <PixelIcon name={iconForGlyph(it.icon)!} size={20} color={pressed ? colors.accent : colors.text} />
+                </View>
+              ) : (
+                <Text style={s.qaIc}>{it.icon}</Text>
+              )}
               <Text style={s.qaTx}>{it.label}</Text>
             </>
           )}
@@ -466,6 +482,8 @@ const s = themedStyles(() => StyleSheet.create({
     paddingHorizontal: spacing.md + 1,
     marginBottom: spacing.sm,
   },
+  mrowIcBox: { width: 26, alignItems: 'center', justifyContent: 'center' },
+  qaIcBox: { alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   mrowIc: { width: 26, textAlign: 'center', fontSize: 15, color: colors.textMuted },
   mrowTx: { flex: 1, minWidth: 0 },
   mrowN: { fontSize: 15, fontFamily: fonts.bodySemi, color: colors.text, lineHeight: 20 },
