@@ -85,6 +85,8 @@ export default function MeasurementsScreen() {
       setUnit(tapeUnitFor(settings.units));
       setRows(list);
       setPhotos(pics);
+    } catch (e) {
+      setError(`Couldn't load your measurements: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setLoading(false);
     }
@@ -133,8 +135,12 @@ export default function MeasurementsScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await deleteMeasurement(r.id);
-          await refresh();
+          try {
+            await deleteMeasurement(r.id);
+            await refresh();
+          } catch (e) {
+            Alert.alert('Not deleted', e instanceof Error ? e.message : String(e));
+          }
         },
       },
     ]);

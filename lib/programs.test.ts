@@ -54,6 +54,9 @@ describe('weeks and deloads', () => {
     expect(programWeek({ startDay: '2026-10-26', deloadEvery: 4 }, new Date(2026, 10, 1, 23, 30)).week).toBe(1);
     expect(programWeek({ startDay: '2026-09-21', deloadEvery: 4 }, new Date(2026, 8, 28, 0, 30)).week).toBe(2);
     expect(programWeek({ startDay: '2026-03-02', deloadEvery: 4 }, new Date(2026, 2, 9, 0, 0)).week).toBe(2);
+    // New Zealand falls back on 2026-04-05.
+    expect(programWeek({ startDay: '2026-03-30', deloadEvery: 4 }, new Date(2026, 3, 6, 0, 30)).week).toBe(2);
+    expect(programWeek({ startDay: '2026-03-30', deloadEvery: 4 }, new Date(2026, 3, 5, 23, 30)).week).toBe(1);
   });
   it('honours a longer interval', () => {
     expect(programWeek({ ...state, deloadEvery: 6 }, new Date('2026-12-21T09:00:00')).deload).toBe(false);

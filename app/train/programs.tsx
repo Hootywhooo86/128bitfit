@@ -116,8 +116,12 @@ export default function ProgramsScreen() {
         text: 'Stop',
         style: 'destructive',
         onPress: async () => {
-          await stopProgram();
-          await load();
+          try {
+            await stopProgram();
+            await load();
+          } catch (e) {
+            Alert.alert('Could not stop the programme', e instanceof Error ? e.message : String(e));
+          }
         },
       },
     ]);
