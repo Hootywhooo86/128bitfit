@@ -57,7 +57,7 @@ export default function ScheduleScreen() {
         Tied to weekdays: whatever is planned for today shows on the Train tab. Miss a day and it
         stays missed — the plan does not shuffle itself.
       </Note>
-      <MenuRow icon="▣" name="Use a programme" sub="PPL, Upper/Lower, 5/3/1, Full body — fills this week in" href="/train/programs" />
+      <MenuRow icon="list" name="Use a programme" sub="PPL, Upper/Lower, 5/3/1, Full body — fills this week in" href="/train/programs" />
       <Label>PLANNED</Label>
       <Stat3
         items={[

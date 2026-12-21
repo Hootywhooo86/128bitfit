@@ -25,7 +25,6 @@ import { RestTimerBar } from '@/components/RestTimerBar';
 import {
   addSet,
   completeSession,
-  completeSet,
   deleteSet,
   discardSession,
   liveRecordFor,
@@ -40,6 +39,10 @@ import {
   type SessionExerciseWithMeta,
 } from '@/db/workout-queries';
 import type { WorkoutSet } from '@/db/schema';
+import { loadSessionSets } from '@/db/workout/live-sets';
+import { withSets } from '@/lib/live-workout';
+import { haptic } from '@/lib/haptics';
+import { loadFxPrefs } from '@/lib/fx-prefs';
 import { getAppSettings, type WeightUnit } from '@/db/settings-queries';
 import { afterSupersetTick, supersetLabels } from '@/lib/superset';
 import { DEFAULT_REST_SECONDS, useRestTimer } from '@/lib/rest-timer';
@@ -81,6 +84,8 @@ export default function ActiveWorkoutScreen() {
 
   useEffect(() => {
     let alive = true;
+    // Read now, so the first tick's haptic does not wait on it.
+    void loadFxPrefs();
     void getAppSettings()
       .then((settings) => {
         if (!alive) return;
@@ -113,14 +118,33 @@ export default function ActiveWorkoutScreen() {
     }, [refresh])
   );
 
+  /**
+   * Re-reads only this session's sets and merges them in. For changes that
+   * touch nothing but sets — a tick, an untick, a set added or removed — this
+   * is everything a full reload would change (bests, last time and the
+   * suggestion come from other sessions), at one indexed query instead of a
+   * workout's worth of history queries. See db/live-workout-db.test.ts.
+   */
+  const refreshSets = useCallback(async () => {
+    const rows = await loadSessionSets(sessionId);
+    setWorkout((w) => (w ? withSets(w, rows) : w));
+  }, [sessionId]);
+
 
   const onMarkComplete = async (
     se: SessionExerciseWithMeta,
     set: WorkoutSet,
     values: SetValues
   ) => {
-    await completeSet(set.id, values);
-    if (values.weight != null) await updateSet(set.id, { weightUnit: units });
+    // One write: the tick, the numbers, and the unit they were typed in.
+    await updateSet(set.id, {
+      completed: true,
+      reps: values.reps,
+      weight: values.weight,
+      distanceM: values.distanceM,
+      ...(values.weight != null ? { weightUnit: units } : {}),
+    });
+    haptic('set');
     // A superset rests only after its last exercise; before that, go
     // straight on to the partner.
     const next = workout ? afterSupersetTick(workout.exercises, se.id) : { rest: true, nextCurrentId: se.id };
@@ -129,12 +153,13 @@ export default function ActiveWorkoutScreen() {
       timer.start(rest, se.id, sessionId);
     }
     if (next.nextCurrentId !== se.id) setCurrentExerciseId(next.nextCurrentId);
-    await refresh();
+    await refreshSets();
     // After the tick has saved and the rest has started, so it never costs
     // the three seconds. A failed check just means no trophy this time.
     void liveRecordFor(set.id)
       .then((pr) => {
         if (pr.kinds.length === 0 || !pr.note) return;
+        haptic('pr');
         setPrSets((prev) => new Set(prev).add(set.id));
         setPrBanner({ name: se.exerciseName, note: pr.note, at: Date.now() });
         if (bannerTimer.current) clearTimeout(bannerTimer.current);
@@ -175,14 +200,16 @@ export default function ActiveWorkoutScreen() {
   };
 
   /** Runs a write, then reloads; a failure is said, not swallowed. */
-  const act = async (work: () => Promise<unknown>) => {
+  const act = async (work: () => Promise<unknown>, reload: () => Promise<void> = refresh) => {
     try {
       await work();
     } catch (e) {
       Alert.alert('That did not save', e instanceof Error ? e.message : String(e));
     }
-    await refresh();
+    await reload();
   };
+  /** The same, for a write that changes only sets. */
+  const actSets = (work: () => Promise<unknown>) => act(work, refreshSets);
 
   if (loading && !workout) {
     return (
@@ -310,17 +337,17 @@ export default function ActiveWorkoutScreen() {
                   ])
                 }
                 onSaveNote={(note) => void act(() => setSessionExerciseNote(se.id, note))}
-                onAddSet={() => void act(() => addSet(se.id))}
-                onAddWarmupSet={() => void act(() => addSet(se.id, { isWarmup: true }))}
-                onAddDropSet={() => void act(() => addSet(se.id, { setType: 'drop' }))}
-                onAddRestPause={() => void act(() => addSet(se.id, { setType: 'rp' }))}
+                onAddSet={() => void actSets(() => addSet(se.id))}
+                onAddWarmupSet={() => void actSets(() => addSet(se.id, { isWarmup: true }))}
+                onAddDropSet={() => void actSets(() => addSet(se.id, { setType: 'drop' }))}
+                onAddRestPause={() => void actSets(() => addSet(se.id, { setType: 'rp' }))}
                 onRemoveLastSet={() => {
                   const last = se.sets[se.sets.length - 1];
                   if (!last) return;
-                  if (!last.completed) return void act(() => deleteSet(last.id));
+                  if (!last.completed) return void actSets(() => deleteSet(last.id));
                   Alert.alert('Remove the last set?', 'It is already logged — removing it deletes it.', [
                     { text: 'Cancel', style: 'cancel' },
-                    { text: 'Remove', style: 'destructive', onPress: () => void act(() => deleteSet(last.id)) },
+                    { text: 'Remove', style: 'destructive', onPress: () => void actSets(() => deleteSet(last.id)) },
                   ]);
                 }}
                 onComplete={(set, values) =>
@@ -336,12 +363,12 @@ export default function ActiveWorkoutScreen() {
                     next.delete(set.id);
                     return next;
                   });
-                  void act(() => updateSet(set.id, { completed: false }));
+                  void actSets(() => updateSet(set.id, { completed: false }));
                 }}
                 prSets={prSets}
                 onTrack={(mode) => void act(() => setSessionExerciseTrack(se.id, mode))}
                 onUseSuggestion={(sug) =>
-                  void act(() => {
+                  void actSets(() => {
                     const open = se.sets.filter((st) => !st.completed && !st.isWarmup);
                     if (sug.kind === 'plan') {
                       // Set by set, in order: a 5/3/1 wave climbs.

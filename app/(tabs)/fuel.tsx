@@ -160,7 +160,7 @@ export default function FuelScreen() {
           { icon: '✦', label: 'AI', onPress: () => logFood(`/fuel/ai?day=${dayParam}`) },
           { icon: '▣', label: 'SCAN', onPress: () => logFood(`/fuel/scan?day=${dayParam}`) },
           { icon: '⌕', label: 'SEARCH', onPress: () => logFood(`/fuel/add?day=${dayParam}`) },
-          { icon: '◉', label: 'LABEL', onPress: () => logFood(`/fuel/label?day=${dayParam}`) },
+          { icon: 'camera', label: 'LABEL', onPress: () => logFood(`/fuel/label?day=${dayParam}`) },
           { icon: '✎', label: 'CUSTOM', onPress: () => logFood(`/fuel/custom-hub?day=${dayParam}`) },
         ]}
       />
@@ -232,7 +232,7 @@ export default function FuelScreen() {
         onPress={() => router.push('/fuel/meal-plan')}
       />
       <MenuRow
-        icon="▥"
+        icon="chart"
         name="Detailed nutrition"
         sub={`Every vitamin and mineral ${
           isToday ? 'today' : `on ${describeFuelDay(day)}`
@@ -240,7 +240,7 @@ export default function FuelScreen() {
         onPress={() => router.push(`/fuel/detail?day=${dayParam}`)}
       />
       <MenuRow
-        icon="◷"
+        icon="timer"
         name="Fasting timer"
         sub="Off until you start it · shows at the top of Fuel while it runs"
         value={fast ? `${fast.hours}h` : 'Off'}

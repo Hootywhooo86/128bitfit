@@ -153,13 +153,16 @@ export function consistency(history: GameHistory, now: Date): Stat {
     ...history.cardio.map((c) => c.startedAt.getTime()),
   ].filter((t) => t <= now.getTime());
   if (times.length === 0) return { ...base, value: null, note: 'Train in two different weeks to reveal it.' };
-  const thisWeek = mondayOf(now).getTime();
+  const monday = mondayOf(now);
+  const thisWeek = monday.getTime();
   const weekOf = (t: number) => mondayOf(new Date(t)).getTime();
   const first = Math.min(...times);
   const weeksSince = Math.round((thisWeek - weekOf(first)) / (7 * DAY)) + 1;
   if (weeksSince < 2) return { ...base, value: null, note: 'Train in two different weeks to reveal it.' };
   const span = Math.min(8, weeksSince);
-  const oldest = thisWeek - (span - 1) * 7 * DAY;
+  // By calendar date, not 7 × 24 h: across a clock change the oldest Monday
+  // is an hour off and its whole week would drop out.
+  const oldest = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - (span - 1) * 7).getTime();
   const active = new Set(times.filter((t) => weekOf(t) >= oldest).map(weekOf));
   return {
     ...base,

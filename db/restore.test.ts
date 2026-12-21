@@ -243,4 +243,26 @@ describe('reading a backup file', () => {
     expect(plan.weightEntries.map((w) => w.id)).toEqual(['b']);
     expect(plan.skipped.weight_entries).toBe(1);
   });
+
+  it('skips a tape measurement with an unknown unit rather than guessing inches', () => {
+    const plan = planRestore(
+      JSON.stringify({
+        format: '128bitfit-export',
+        formatVersion: 2,
+        tables: {
+          body_measurements: [
+            { id: 'a', site: 'waist', value: 86, unit: 'mm', measured_at: '2026-01-01' },
+            { id: 'b', site: 'waist', value: 86, unit: 'cm', measured_at: '2026-01-02' },
+            { id: 'c', site: 'waist', value: 34, unit: 'in', measured_at: '2026-01-03' },
+          ],
+        },
+      }),
+      NEW_DIR
+    );
+    expect(plan.bodyMeasurements.map((m) => [m.id, m.unit])).toEqual([
+      ['b', 'cm'],
+      ['c', 'in'],
+    ]);
+    expect(plan.skipped.body_measurements).toBe(1);
+  });
 });

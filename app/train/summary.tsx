@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   getInProgressSession,
   getWorkoutSummary,
+  loadActiveWorkout,
   personalRecordsIn,
   repeatWorkout,
   type SessionPr,
@@ -17,6 +18,10 @@ import { useAccent } from '@/lib/accent';
 import { useFrames, useReduceMotion } from '@/lib/motion';
 import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 import { GameNews } from '@/components/game/GameNews';
+import type { GameView } from '@/db/game-queries';
+import { sessionXp } from '@/lib/game/xp';
+import { PixelReveal } from '@/components/fx/PixelReveal';
+import { XpGain } from '@/components/fx/XpGain';
 import { useFamilySync } from '@/lib/family/use-family-sync';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
@@ -42,6 +47,11 @@ export default function WorkoutSummaryScreen() {
   const [summary, setSummary] = useState<WorkoutSummary | null>(null);
   const [prs, setPrs] = useState<SessionPr[]>([]);
   const [loading, setLoading] = useState(true);
+  // Straight after Finish, with the game on: what this session's sets earned.
+  // Null until both are known, and never shown when the game layer is off.
+  const [workingSets, setWorkingSets] = useState<number | null>(null);
+  const [game, setGame] = useState<GameView | null>(null);
+  const onGameView = useCallback((view: GameView | null) => setGame(view), []);
   // Straight after Finish the summary arrives as a STAGE CLEAR: the banner
   // types itself in, then the numbers count up like a score. Opened again
   // from history it is just the summary.
@@ -72,6 +82,11 @@ export default function WorkoutSummaryScreen() {
       // After the summary renders: a record is worth waiting a beat for, and
       // the session is already saved either way.
       setPrs(await personalRecordsIn(sid).catch(() => []));
+      if (s && fresh === '1') {
+        // The game's own count: completed sets that are not warm-ups.
+        const w = await loadActiveWorkout(sid).catch(() => null);
+        if (w) setWorkingSets(w.exercises.flatMap((ex) => ex.sets).filter((st) => st.completed && !st.isWarmup).length);
+      }
     })();
   }, [id, fresh, router]);
 
@@ -125,16 +140,26 @@ export default function WorkoutSummaryScreen() {
         )}
         <Text style={styles.muted}>Session saved offline.</Text>
 
-        <View style={styles.stats}>
+        <PixelReveal style={styles.stats}>
           <Stat label="Duration" value={formatDuration(summary.durationMs * score)} />
           <Stat label="Exercises" value={String(Math.round(summary.exerciseCount * score))} />
           <Stat
             label="Sets"
             value={`${Math.round(summary.completedSets * score)}/${summary.totalSets}`}
           />
-        </View>
+        </PixelReveal>
 
-        <PrCard prs={prs} />
+        {game && workingSets != null && sessionXp(workingSets) > 0 ? (
+          <PixelReveal>
+            <XpGain xp={sessionXp(workingSets)} sets={workingSets} progress={game.progress} color={accent} />
+          </PixelReveal>
+        ) : null}
+
+        {prs.length > 0 ? (
+          <PixelReveal delay={1}>
+            <PrCard prs={prs} />
+          </PixelReveal>
+        ) : null}
 
         {window ? <HeartRateCard startedAt={window.startedAt} endedAt={window.endedAt} /> : null}
 
@@ -157,7 +182,7 @@ export default function WorkoutSummaryScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
-      <GameNews />
+      <GameNews onView={fresh === '1' ? onGameView : undefined} />
     </>
   );
 }

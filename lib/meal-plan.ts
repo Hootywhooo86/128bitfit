@@ -60,8 +60,13 @@ export type PlanVsTargets =
       /** Days with at least one recipe that has nutrition. */
       days: number;
       avgKcal: number;
-      /** Null when no counted recipe knows its protein. */
+      /**
+       * Null unless every counted recipe knows its protein: an average with
+       * some recipes' protein left out would understate it.
+       */
       avgProtein: number | null;
+      /** Counted recipes whose protein is unknown. */
+      proteinUnknown: string[];
       kcalTarget: number;
       proteinTarget: number;
       /** Planned recipes left out because they have no nutrition. */
@@ -85,7 +90,7 @@ export function planVsTargets(input: {
   let days = 0;
   let kcal = 0;
   let protein = 0;
-  let proteinKnown = false;
+  const proteinUnknown = new Set<string>();
   let any = false;
   for (const day of input.week) {
     const ids = input.plan[day] ?? [];
@@ -101,10 +106,8 @@ export function planVsTargets(input: {
       }
       counted = true;
       kcal += n.calories;
-      if (n.protein != null) {
-        protein += n.protein;
-        proteinKnown = true;
-      }
+      if (n.protein != null) protein += n.protein;
+      else proteinUnknown.add(r.title);
     }
     if (counted) days++;
   }
@@ -114,7 +117,8 @@ export function planVsTargets(input: {
     status: 'ok',
     days,
     avgKcal: Math.round(kcal / days),
-    avgProtein: proteinKnown ? Math.round(protein / days) : null,
+    avgProtein: proteinUnknown.size === 0 ? Math.round(protein / days) : null,
+    proteinUnknown: [...proteinUnknown],
     kcalTarget: input.kcalTarget,
     proteinTarget: input.proteinTarget,
     missing: [...missing],
@@ -128,7 +132,10 @@ export function planVsTargetsLine(p: PlanVsTargets): string {
     return `No nutrition yet for ${p.missing.join(', ')}. Bring a recipe in to count it.`;
   }
   const dayWord = p.days === 1 ? 'day' : 'days';
-  const prot = p.avgProtein == null ? 'protein unknown' : `${p.avgProtein} g protein of ${p.proteinTarget} g`;
+  const prot =
+    p.avgProtein == null
+      ? `protein unknown (no protein for ${p.proteinUnknown.join(', ')})`
+      : `${p.avgProtein} g protein of ${p.proteinTarget} g`;
   const left = p.missing.length ? ` Not counted (no nutrition): ${p.missing.join(', ')}.` : '';
   return `Planned meals average ${p.avgKcal} kcal of your ${p.kcalTarget} kcal target and ${prot}, over ${p.days} ${dayWord}. Other meals and snacks aren't in the plan.${left}`;
 }

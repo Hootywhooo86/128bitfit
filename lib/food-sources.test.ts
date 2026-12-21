@@ -24,7 +24,7 @@ describe('what the bundled re-import is allowed to delete', () => {
   });
 
   it('does not preserve a bundled source, or the re-import would never refresh', () => {
-    for (const bundled of ['foundation', 'sr_legacy', 'survey', 'branded']) {
+    for (const bundled of ['foundation', 'sr_legacy', 'survey', 'branded', 'cnf']) {
       expect(PRESERVED_FOOD_SOURCES).not.toContain(bundled);
     }
   });

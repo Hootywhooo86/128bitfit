@@ -322,6 +322,17 @@ export function trainingMaxFor(base: { weight: number; unit: string }, exerciseI
   return base.weight + inc * Math.max(0, cycle - 1);
 }
 
+/**
+ * The cycle-1 base that gives `entered` as the training max in `cycle`: the
+ * inverse of trainingMaxFor, so editing shows and saves the same number.
+ * Null when that would leave nothing (the cycle's increases alone exceed it).
+ */
+export function baseTrainingMax(entered: number, exerciseId: string, cycle: number, unit: string): number | null {
+  const added = trainingMaxFor({ weight: 0, unit }, exerciseId, cycle);
+  const base = Math.round((entered - added) * 100) / 100;
+  return base > 0 ? base : null;
+}
+
 const roundTo = (n: number, step: number) => Math.round(Math.round(n / step) * step * 100) / 100;
 
 export function waveSuggestion(input: {
@@ -365,7 +376,7 @@ export function lighterSuggestion(input: {
     kind: 'deload',
     weight,
     unit: top.unit,
-    reason: `${input.why}: ${weight} ${top.unit}, about half your usual sets. Back to normal next time.`,
+    reason: `${input.why}: ${weight} ${top.unit}. Skip a set or two if you like. Back to normal next time.`,
   };
 }
 

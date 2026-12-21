@@ -4,7 +4,8 @@
  * Each entry keeps the name the file used (there is no food behind it here)
  * and its nutrition as given; unknown macros stay unknown. Running the same
  * file twice adds nothing the second time: an entry already in the log on
- * that day, in that meal, with that name and calories, is left alone.
+ * that day, in that meal, with that name and calories, is left alone — one
+ * for one, so a food eaten twice in a meal comes in twice.
  */
 import { and, gte, lt } from 'drizzle-orm';
 import { db } from './client';
@@ -37,25 +38,27 @@ export async function importFoodLogs(logs: ImportedFoodLog[], source: string): P
     .select({ name: foodLogs.customName, meal: foodLogs.mealType, calories: foodLogs.calories, at: foodLogs.loggedAt })
     .from(foodLogs)
     .where(and(gte(foodLogs.loggedAt, new Date(y0, m0 - 1, d0)), lt(foodLogs.loggedAt, new Date(y1, m1 - 1, d1 + 1))));
-  const seen = new Set(
-    existing
-      .filter((e) => e.name)
-      .map((e) => {
-        const at = e.at instanceof Date ? e.at : new Date(Number(e.at) * 1000);
-        const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
-        return sameKey(e.name as string, e.meal, e.calories ?? 0, day);
-      })
-  );
+  // Counted, not just seen: the same food twice in one meal is two entries,
+  // and a re-import matches each against one already in the log.
+  const inLog = new Map<string, number>();
+  for (const e of existing) {
+    if (!e.name) continue;
+    const at = e.at instanceof Date ? e.at : new Date(Number(e.at) * 1000);
+    const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+    const key = sameKey(e.name, e.meal, e.calories ?? 0, day);
+    inLog.set(key, (inLog.get(key) ?? 0) + 1);
+  }
 
   let added = 0;
   let duplicatesSkipped = 0;
   for (const log of logs) {
     const key = sameKey(log.name, log.meal, log.calories, log.date);
-    if (seen.has(key)) {
+    const left = inLog.get(key) ?? 0;
+    if (left > 0) {
+      inLog.set(key, left - 1);
       duplicatesSkipped++;
       continue;
     }
-    seen.add(key);
     await insertFoodLog({
       foodId: null,
       customName: log.name,

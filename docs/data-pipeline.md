@@ -123,7 +123,13 @@ pipelines stay in `scripts/` + `assets/data/`. Run with `npx expo start` (or
 - SQLite schema: `db/schema.ts`. Migrations in `drizzle/`, generated with
   `npm run db:generate`.
 - Import: `db/import.ts`, checksum-gated via `db/data-manifest.ts`. Do not parse
-  the JSON into the UI on every launch.
+  the JSON into the UI on every launch. The replace runs in one transaction
+  (250-row batches, yielding a frame between them so the progress bar draws):
+  a failure part way leaves the previous catalogue intact.
+- Indexes: `ensureIndexes()` in `db/import.ts`, `CREATE INDEX IF NOT EXISTS`
+  on every launch — library search, plus the foreign keys every workout read
+  joins on (`sets.session_exercise_id`, `session_exercises.session_id` /
+  `exercise_id`, `workout_sessions.status`, `food_logs.logged_at`).
 
 ### Train / workouts
 
@@ -142,6 +148,20 @@ pipelines stay in `scripts/` + `assets/data/`. Run with `npx expo start` (or
   `FLAG_KEEP_SCREEN_ON`. Setting `keep_awake`, on by default.
 - Screens: `app/(tabs)/train.tsx`, `app/train/active.tsx`,
   `app/train/add-exercise.tsx`, `app/train/summary.tsx`
+- Logging a set is one `updateSet` (tick, numbers and unit together), then a
+  re-read of this session's sets only (`db/workout/live-sets.ts`, merged by
+  `lib/live-workout.ts`). Bests, last time and suggestions come from other
+  sessions and cannot change on a tick, so the full `loadActiveWorkout` runs
+  when the screen opens and after structural changes (swap, reorder, track,
+  note), not per set. `db/live-workout-db.test.ts` proves the merge equals a
+  full reload and times both.
+- Feel: `lib/haptics.ts` (set, record, rest end in the app, level-up) and the
+  app's own Reduce motion, both in `lib/fx-prefs.ts` as the `fx_haptics`
+  (on by default) and `fx_reduce_motion` (off) settings. `useReduceMotion()`
+  in `lib/motion.ts` is the phone's setting OR the app's; every animation in
+  `components/fx/` checks it, as does the screen transition in `app/_layout.tsx`.
+  Animations never block a tap: they draw with pointer events off, or change
+  only how a mounted, touchable view looks.
 
 ### Rest timer notifications
 
@@ -560,8 +580,12 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   unless asked for, and lifts your own foods and ones you have logged in the
   last 180 days. `searchFoods` builds the index once and rebuilds it when the
   catalogue changes (count, last rowid, and total name length, so a rename
-  counts). About 5–15 ms a search over 13.5k foods; the tests run on the real
-  bundled catalogue.
+  counts) — and skips even reading that key when nothing has been written
+  since (`total_changes()` and `data_version` unchanged). The typo pass
+  matches against the catalogue's distinct words once per query, not every
+  food's words. About 5–15 ms a search over 16k foods; the tests run on the
+  real bundled catalogue, and `lib/food-search-equivalence.test.ts` holds the
+  results to the original implementation's (`lib/__fixtures__/`).
 - **FNDDS survey foods** are bundled for everyday foods as eaten ("Egg, whole,
   fried with butter", "Pizza, cheese"). Their serving is the first real
   household portion (one large egg, 50 g), not FNDDS's "quantity not

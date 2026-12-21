@@ -1,4 +1,6 @@
 import { useRouter } from 'expo-router';
+import { PixelIcon } from './PixelIcon';
+import { iconForGlyph } from '@/lib/pixel-icons';
 import React from 'react';
 import {
   Pressable,
@@ -9,9 +11,10 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { PixelFrame, PixelSegments } from '@/components/pixel/PixelFrame';
 import { TopBar } from '@/components/TopBar';
 import { useAccent } from '@/lib/accent';
-import { CONTENT_MAX_WIDTH, colors, fonts, radius, spacing, themedStyles } from '@/lib/theme';
+import { CONTENT_MAX_WIDTH, colors, fonts, pixel, shade, spacing, themedStyles } from '@/lib/theme';
 
 /**
  * The shell's building blocks, ported from prototype/app-shell.html.
@@ -20,6 +23,12 @@ import { CONTENT_MAX_WIDTH, colors, fonts, radius, spacing, themedStyles } from 
  * of its CSS classes and the mapping is named in the comment. Screens are
  * assembled from these rather than restyled individually, which is what stopped
  * the app looking like the prototype the first time.
+ *
+ * The 128-bit look lives here too, so every screen gets it at once: boxes are
+ * PixelFrames (hard 2dp border, notched corners, a 1dp bevel) instead of
+ * rounded rectangles; bars are rows of blocks; and a press drops the control by
+ * `pixel.press` instead of fading it. All greys — the accent appears only
+ * where it already did (buttons, the session card, active state, fills).
  */
 
 /**
@@ -98,12 +107,26 @@ export function Screen({
   );
 }
 
-/** `.lbl` — the pixel section label above a block. */
+/** `.lbl` — the pixel section label above a block, led by one square pixel. */
 export function Label({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return (
     <View style={[s.lblWrap, style]}>
+      <View style={s.lblPip} />
       <Text style={s.lbl}>{children}</Text>
     </View>
+  );
+}
+
+/** The standard grey frame every box shares; brighter while pressed. */
+function BoxFrame({ pressed = false, texture }: { pressed?: boolean; texture?: boolean }) {
+  return (
+    <PixelFrame
+      border={pressed ? colors.borderBright : colors.border}
+      fill={colors.surface}
+      hi={pixel.bevelHi}
+      lo={pixel.bevelLo}
+      texture={texture}
+    />
   );
 }
 
@@ -112,19 +135,32 @@ export function Card({
   children,
   style,
   onPress,
+  texture = false,
 }: {
   children: React.ReactNode;
   style?: ViewStyle;
   onPress?: () => void;
+  /** A faint scanline wash. Off unless asked for; see PixelTexture. */
+  texture?: boolean;
 }) {
   if (onPress) {
     return (
-      <Pressable style={({ pressed }) => [s.card, pressed && s.pressed, style]} onPress={onPress}>
-        {children}
+      <Pressable style={({ pressed }) => [s.card, pressed && s.pushed, style]} onPress={onPress}>
+        {({ pressed }) => (
+          <>
+            <BoxFrame pressed={pressed} texture={texture} />
+            {children}
+          </>
+        )}
       </Pressable>
     );
   }
-  return <View style={[s.card, style]}>{children}</View>;
+  return (
+    <View style={[s.card, style]}>
+      <BoxFrame texture={texture} />
+      {children}
+    </View>
+  );
 }
 
 /** `.ch` — a card's header: pixel title left, muted note right. */
@@ -156,14 +192,27 @@ export function MenuRow({
   const router = useRouter();
   const press = onPress ?? (href ? () => router.push(href as never) : undefined);
   return (
-    <Pressable style={({ pressed }) => [s.mrow, pressed && s.pressed]} onPress={press}>
-      {icon ? <Text style={s.mrowIc}>{icon}</Text> : null}
-      <View style={s.mrowTx}>
-        <Text style={s.mrowN}>{name}</Text>
-        {sub ? <Text style={s.mrowS}>{sub}</Text> : null}
-      </View>
-      {value ? <Text style={s.mrowV}>{value}</Text> : null}
-      <Text style={s.mrowA}>›</Text>
+    <Pressable style={({ pressed }) => [s.mrow, pressed && s.pushed]} onPress={press}>
+      {({ pressed }) => (
+        <>
+          <BoxFrame pressed={pressed} />
+          {icon ? (
+            iconForGlyph(icon) ? (
+              <View style={s.mrowIcBox}>
+                <PixelIcon name={iconForGlyph(icon)!} size={16} color={colors.textMuted} />
+              </View>
+            ) : (
+              <Text style={s.mrowIc}>{icon}</Text>
+            )
+          ) : null}
+          <View style={s.mrowTx}>
+            <Text style={s.mrowN}>{name}</Text>
+            {sub ? <Text style={s.mrowS}>{sub}</Text> : null}
+          </View>
+          {value ? <Text style={s.mrowV}>{value}</Text> : null}
+          <PixelChevron />
+        </>
+      )}
     </Pressable>
   );
 }
@@ -186,17 +235,23 @@ export function Stat3({
         it.onPress || it.onLongPress ? (
           <Pressable
             key={it.label}
-            style={({ pressed }) => [s.st3Cell, pressed && s.pressed]}
+            style={({ pressed }) => [s.st3Cell, pressed && s.pushed]}
             onPress={it.onPress}
             onLongPress={it.onLongPress}
             accessibilityRole="button"
             accessibilityLabel={`${it.label}: ${it.value ?? 'no reading'}`}
           >
-            <Text style={s.st3B}>{it.value ?? '–'}</Text>
-            <Text style={s.st3S}>{it.label} ›</Text>
+            {({ pressed }) => (
+              <>
+                <BoxFrame pressed={pressed} />
+                <Text style={s.st3B}>{it.value ?? '–'}</Text>
+                <Text style={s.st3S}>{it.label} ›</Text>
+              </>
+            )}
           </Pressable>
         ) : (
           <View key={it.label} style={s.st3Cell}>
+            <BoxFrame />
             <Text style={s.st3B}>{it.value ?? '–'}</Text>
             <Text style={s.st3S}>{it.label}</Text>
           </View>
@@ -220,11 +275,71 @@ export function SessionCard({
 }) {
   return (
     <View style={s.sess}>
+      <PixelFrame
+        border={colors.accent}
+        fill={colors.surface}
+        hi={pixel.bevelHi}
+        lo={pixel.bevelLo}
+        texture
+      />
       <Text style={s.sessN}>{title}</Text>
       <Text style={s.sessS}>{sub}</Text>
-      <Pressable style={({ pressed }) => [s.sessBtn, pressed && { opacity: 0.85 }]} onPress={onPress}>
-        <Text style={s.sessBtnT}>{action}</Text>
-      </Pressable>
+      <PixelButton label={action} onPress={onPress} style={s.sessBtnWrap} />
+    </View>
+  );
+}
+
+/**
+ * The chunky accent button: a face sitting on a darker lip of the same
+ * colour. Pressing drops the face onto the lip — the press reads as a key
+ * going down, not a fade.
+ */
+export function PixelButton({
+  label,
+  onPress,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  style?: ViewStyle;
+}) {
+  const lip = shade(colors.accent, 0.45);
+  return (
+    <Pressable
+      style={[s.pbtn, style]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      {({ pressed }) => (
+        <>
+          <PixelFrame border={lip} fill={lip} style={s.pbtnLipBox} />
+          <View style={[s.pbtnFace, pressed && s.pbtnFaceDown]}>
+            <PixelFrame border={colors.accent} fill={colors.accent} />
+            <Text style={s.sessBtnT}>{label}</Text>
+          </View>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/** Grid cells of the chevron, three wide and five tall. */
+const CHEVRON = [
+  [0, 0],
+  [1, 1],
+  [2, 2],
+  [1, 3],
+  [0, 4],
+] as const;
+
+/** `›` drawn as pixels, so it sits on the grid with everything else. */
+function PixelChevron() {
+  return (
+    <View style={s.chev}>
+      {CHEVRON.map(([x, y]) => (
+        <View key={`${x}${y}`} style={[s.chevPx, { left: x * pixel.unit, top: y * pixel.unit }]} />
+      ))}
     </View>
   );
 }
@@ -259,25 +374,14 @@ export function MacroBar({
           {Math.round(target)}g
         </Text>
       </View>
-      <View style={s.macT}>
-        <View style={[s.macFill, { width: `${pct}%`, backgroundColor: fill }]} />
-      </View>
+      <PixelSegments pct={pct} height={6} color={fill} track={colors.track} count={24} />
     </View>
   );
 }
 
-/** `.jbar` — a plain progress bar. */
+/** `.jbar` — a plain progress bar, as a row of accent blocks. */
 export function Bar({ pct, height = 11 }: { pct: number; height?: number }) {
-  return (
-    <View style={[s.bar, { height, borderRadius: height / 2 }]}>
-      <View
-        style={[
-          s.barFill,
-          { width: `${Math.max(0, Math.min(100, pct))}%`, borderRadius: height / 2 },
-        ]}
-      />
-    </View>
-  );
+  return <PixelSegments pct={pct} height={height} color={colors.accent} track={colors.track} />;
 }
 
 /** `.qa` — the row of square quick-action buttons on Fuel. */
@@ -291,11 +395,27 @@ export function QuickActions({
       {items.map((it) => (
         <Pressable
           key={it.label}
-          style={({ pressed }) => [s.qaBtn, pressed && s.qaBtnOn]}
+          style={({ pressed }) => [s.qaBtn, pressed && s.pushed]}
           onPress={it.onPress}
         >
-          <Text style={s.qaIc}>{it.icon}</Text>
-          <Text style={s.qaTx}>{it.label}</Text>
+          {({ pressed }) => (
+            <>
+              <PixelFrame
+                border={pressed ? colors.accent : colors.border}
+                fill={colors.surface}
+                hi={pixel.bevelHi}
+                lo={pixel.bevelLo}
+              />
+              {iconForGlyph(it.icon) ? (
+                <View style={s.qaIcBox}>
+                  <PixelIcon name={iconForGlyph(it.icon)!} size={20} color={pressed ? colors.accent : colors.text} />
+                </View>
+              ) : (
+                <Text style={s.qaIc}>{it.icon}</Text>
+              )}
+              <Text style={s.qaTx}>{it.label}</Text>
+            </>
+          )}
         </Pressable>
       ))}
     </View>
@@ -324,22 +444,27 @@ const s = themedStyles(() => StyleSheet.create({
   },
   fill: { flex: 1 },
   noTabGap: { paddingBottom: spacing.md },
-  lblWrap: { marginTop: spacing.lg, marginBottom: 10 },
+  lblWrap: {
+    marginTop: spacing.lg,
+    marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  lblPip: { width: pixel.unit * 2, height: pixel.unit * 2, backgroundColor: colors.textDim },
   lbl: {
     fontFamily: fonts.pixel,
     fontSize: 8,
     color: colors.textDim,
     letterSpacing: 1.5,
   },
+  // Boxes paint nothing themselves: the PixelFrame inside them is the border
+  // and the background. Padding grows by one to sit clear of the 2dp border.
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.md,
+    padding: spacing.md + 1,
     marginBottom: 10,
   },
-  pressed: { borderColor: colors.borderBright },
+  pushed: { transform: [{ translateY: pixel.press / 2 }] },
   ch: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -353,30 +478,30 @@ const s = themedStyles(() => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingVertical: 15,
-    paddingHorizontal: spacing.md,
+    paddingVertical: 16,
+    paddingHorizontal: spacing.md + 1,
     marginBottom: spacing.sm,
   },
+  mrowIcBox: { width: 26, alignItems: 'center', justifyContent: 'center' },
+  qaIcBox: { alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   mrowIc: { width: 26, textAlign: 'center', fontSize: 15, color: colors.textMuted },
   mrowTx: { flex: 1, minWidth: 0 },
   mrowN: { fontSize: 15, fontFamily: fonts.bodySemi, color: colors.text, lineHeight: 20 },
   mrowS: { fontSize: 12.5, color: colors.textDim, marginTop: 5, lineHeight: 18, fontFamily: fonts.body },
   mrowV: { fontSize: 12.5, color: colors.textMuted, fontFamily: fonts.body },
-  mrowA: { color: colors.textDim, fontSize: 16 },
+  chev: { width: pixel.unit * 3, height: pixel.unit * 5 },
+  chevPx: {
+    position: 'absolute',
+    width: pixel.unit,
+    height: pixel.unit,
+    backgroundColor: colors.textDim,
+  },
 
   st3: { flexDirection: 'row', gap: spacing.sm },
   st3Cell: {
     flex: 1,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 11,
-    paddingVertical: 13,
-    paddingHorizontal: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 7,
     alignItems: 'center',
   },
   st3B: { fontSize: 21, fontFamily: fonts.bodyBold, color: colors.text, letterSpacing: -0.6 },
@@ -389,47 +514,33 @@ const s = themedStyles(() => StyleSheet.create({
   },
 
   sess: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: radius.lg,
-    padding: 15,
+    padding: 16,
     marginBottom: 10,
   },
   sessN: { fontFamily: fonts.pixel, fontSize: 11, letterSpacing: 1, color: colors.text },
   sessS: { fontSize: 12.5, color: colors.textMuted, marginTop: 7, fontFamily: fonts.body },
-  sessBtn: {
-    marginTop: 13,
-    backgroundColor: colors.accent,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
+  sessBtnWrap: { marginTop: 13 },
+  // The face is the button; the lip is `pixel.press` of darker accent under
+  // it, which the face covers when pressed.
+  pbtn: { paddingBottom: pixel.press },
+  pbtnLipBox: { top: pixel.press },
+  pbtnFace: { paddingVertical: 14, alignItems: 'center' },
+  pbtnFaceDown: { transform: [{ translateY: pixel.press }] },
   sessBtnT: { fontFamily: fonts.pixel, fontSize: 10, color: colors.onAccent, letterSpacing: 1 },
 
   mac: { marginBottom: 11 },
   macL: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
   macLabel: { fontSize: 12, color: colors.textMuted, fontFamily: fonts.body },
   macVal: { fontSize: 12, color: colors.text, fontFamily: fonts.bodySemi },
-  macT: { height: 6, backgroundColor: colors.track, borderRadius: 3, overflow: 'hidden' },
-  macFill: { height: '100%', borderRadius: 3 },
-
-  bar: { backgroundColor: colors.track, overflow: 'hidden' },
-  barFill: { height: '100%', backgroundColor: colors.accent },
 
   qa: { flexDirection: 'row', gap: 6, marginBottom: 6 },
   qaBtn: {
     flex: 1,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 11,
-    paddingVertical: 13,
-    paddingHorizontal: 2,
+    paddingVertical: 14,
+    paddingHorizontal: 3,
     alignItems: 'center',
     gap: 6,
   },
-  qaBtnOn: { borderColor: colors.accent },
   qaIc: { fontSize: 16, color: colors.textMuted, lineHeight: 18 },
   qaTx: { fontFamily: fonts.pixel, fontSize: 7, color: colors.textMuted, letterSpacing: 0.5 },
 

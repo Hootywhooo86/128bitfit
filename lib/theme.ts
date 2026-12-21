@@ -89,12 +89,64 @@ export const spacing = {
   xl: 28,
 };
 
+/**
+ * Corner radii. Pixel art has no curves, so these are square: a rounded
+ * corner at 3x density is a smear of anti-aliased greys, which is exactly the
+ * look the 128-bit style is not. The shared components (components/ui.tsx)
+ * draw stepped corners with PixelFrame instead; a screen's own chips and
+ * boxes, which read these, get hard square corners.
+ *
+ * Kept as an object, and kept the same keys, so every call site still
+ * compiles.
+ */
 export const radius = {
-  sm: 6,
-  md: 9,
-  lg: 12,
-  pill: 20,
+  sm: 0,
+  md: 0,
+  lg: 0,
+  pill: 0,
 };
+
+/**
+ * The pixel-art grid. One "art pixel" is `unit` dp; borders, corner steps and
+ * press offsets are whole multiples of it so nothing lands between pixels.
+ *
+ * Every colour here is a grey: the frame is chrome, and chrome never carries
+ * meaning. The accent is applied by the component that wants it.
+ */
+export const pixel = {
+  unit: 2,
+  /** Frame border thickness. */
+  border: 2,
+  /** How far each corner is cut in — one art pixel, the classic stepped box. */
+  step: 2,
+  /** How far a pressed control drops. Replaces the opacity fade. */
+  press: 2,
+  /** The 1dp bevel just inside a frame: lit along the top, shaded along the bottom. */
+  bevelHi: '#1f1f1f',
+  bevelLo: '#050505',
+  /**
+   * Scanline texture on the few surfaces that opt in (the session card, the
+   * top bar). One SVG pattern per surface, so it is cheap; set false to turn
+   * it off everywhere at once.
+   */
+  texture: true,
+  textureColor: '#ffffff',
+  textureOpacity: 0.035,
+};
+
+/**
+ * `hex` mixed toward black by `amount` (0–1). For the darker lip under an
+ * accent button, so it reads as the same colour in shadow rather than a new
+ * colour. Anything that isn't a 6-digit hex comes back unchanged.
+ */
+export function shade(hex: string, amount: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const k = 1 - Math.max(0, Math.min(1, amount));
+  const n = parseInt(m[1], 16);
+  const ch = (sh: number) => Math.round(((n >> sh) & 255) * k).toString(16).padStart(2, '0');
+  return `#${ch(16)}${ch(8)}${ch(0)}`;
+}
 
 /**
  * The widest the content column ever gets.

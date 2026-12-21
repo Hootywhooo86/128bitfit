@@ -46,7 +46,7 @@ export function WeightCard({
   if (state.status === 'none') {
     return (
       <MenuRow
-        icon="◷"
+        icon="scale"
         name="Log your first weigh-in"
         sub="The weight journey needs a starting point"
         onPress={onPress}

@@ -160,7 +160,7 @@ export default function TrainScreen() {
 
       <Label>AT THE GYM</Label>
       <MenuRow
-        icon="▥"
+        icon="file"
         name="Gym pass"
         sub="Your membership barcode"
         value={hasPass ? 'Saved' : 'Not set'}
@@ -191,14 +191,14 @@ export default function TrainScreen() {
 
       <Label>PLAN</Label>
       <MenuRow
-        icon="▥"
+        icon="calendar"
         name="Schedule"
         sub="Which routine on which day"
         value={plan ? `${sessionsPerWeek(plan, routineIds)}/wk` : undefined}
         onPress={() => router.push('/train/schedule')}
       />
       <MenuRow
-        icon="▣"
+        icon="list"
         name="Programs"
         sub="PPL, Upper/Lower, 5/3/1, Full body — with deload weeks"
         value={programT ? programT.short : undefined}
@@ -219,7 +219,7 @@ export default function TrainScreen() {
 
       <Label>TOOLS</Label>
       <MenuRow
-        icon="◉"
+        icon="gear"
         name="Tools"
         sub="Plates, warm-ups, rest timer, readiness, photos, injuries"
         value={activeInjuries > 0 ? `${activeInjuries} injur${activeInjuries === 1 ? 'y' : 'ies'}` : undefined}
@@ -228,7 +228,7 @@ export default function TrainScreen() {
 
       <Label>REVIEW</Label>
       <MenuRow
-        icon="◷"
+        icon="calendar"
         name="Workout history"
         sub="Every session — open or delete one"
         onPress={() => router.push('/train/history')}

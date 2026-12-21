@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { NumberBox } from '@/components/NumberBox';
 import { PixelTrophy } from '@/components/PixelTrophy';
 import { PixelBurst } from '@/components/fx/PixelBurst';
+import { PrPop } from '@/components/fx/PrPop';
 import { useAccent } from '@/lib/accent';
 import type { WorkoutSet } from '@/db/schema';
 import { type WeightUnit } from '@/db/settings-queries';
@@ -71,6 +72,15 @@ export function SetRow({
   if (wasDone !== set.completed) {
     setWasDone(set.completed);
     if (set.completed) setBurst((b) => b + 1);
+  }
+
+  // PR! jumps out of the tick when the record check says this set is one —
+  // a beat after the tick itself, which never waits for the check.
+  const [pop, setPop] = useState(0);
+  const [wasPr, setWasPr] = useState(isPr);
+  if (wasPr !== isPr) {
+    setWasPr(isPr);
+    if (isPr) setPop((p) => p + 1);
   }
 
   const saveWeight = (next: number | null) => {
@@ -159,6 +169,7 @@ export function SetRow({
             <PixelTrophy size={16} />
           </View>
         ) : null}
+        {pop > 0 && isPr && set.completed ? <PrPop key={pop} color={accent} /> : null}
       </Pressable>
     </View>
   );

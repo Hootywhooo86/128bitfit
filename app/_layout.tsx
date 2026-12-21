@@ -11,6 +11,7 @@ import { OnboardingGate } from '@/components/OnboardingGate';
 import '@/lib/cardio-tracker';
 import { DatabaseProvider } from '@/db/DatabaseProvider';
 import { useAccent } from '@/lib/accent';
+import { useReduceMotion } from '@/lib/motion';
 import { RestTimerProvider } from '@/lib/rest-timer';
 import { colors, fonts } from '@/lib/theme';
 
@@ -23,6 +24,9 @@ export default function RootLayout() {
   // Holding the first frame until they load avoids a flash of the system font
   // reflowing every label in the app.
   const accent = useAccent();
+  // A quick fade between screens (Android's short fade; 180 ms on iOS)
+  // instead of the platform's long slide — or a cut, with Reduce motion on.
+  const still = useReduceMotion();
   const navTheme = useMemo(
     () => ({
       ...DarkTheme,
@@ -60,6 +64,8 @@ export default function RootLayout() {
               // off by default. Screens not yet ported to it re-enable a styled
               // one below rather than being left with no way back.
               headerShown: false,
+              animation: still ? 'none' : 'fade',
+              animationDuration: 180,
               contentStyle: { backgroundColor: colors.bg },
               headerStyle: { backgroundColor: colors.bg },
               headerTintColor: colors.text,
