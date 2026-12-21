@@ -51,8 +51,32 @@ describe('planVsTargets', () => {
         ['salad', { calories: 300, protein: null }],
       ]),
     });
-    expect(p).toEqual({ status: 'ok', days: 2, avgKcal: 500, avgProtein: 23, kcalTarget: 2400, proteinTarget: 180, missing: ['Pie'] });
+    // Salad's protein is unknown, so an average would understate it: say so instead.
+    expect(p).toEqual({
+      status: 'ok',
+      days: 2,
+      avgKcal: 500,
+      avgProtein: null,
+      proteinUnknown: ['Salad'],
+      kcalTarget: 2400,
+      proteinTarget: 180,
+      missing: ['Pie'],
+    });
     expect(planVsTargetsLine(p)).toContain('Not counted (no nutrition): Pie.');
+    expect(planVsTargetsLine(p)).toContain('protein unknown (no protein for Salad)');
+  });
+
+  it('averages protein when every counted recipe knows it', () => {
+    const p = planVsTargets({
+      ...base,
+      plan: { '2026-12-14': ['chili'], '2026-12-15': ['salad'] },
+      nutrition: new Map([
+        ['chili', { calories: 700, protein: 45 }],
+        ['salad', { calories: 300, protein: 15 }],
+      ]),
+    });
+    expect(p).toMatchObject({ status: 'ok', avgProtein: 30, proteinUnknown: [] });
+    expect(planVsTargetsLine(p)).toContain('30 g protein of 180 g');
   });
 
   it('with no nutrition at all, says so instead of averaging', () => {

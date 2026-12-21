@@ -57,4 +57,11 @@ describe('importFoodLogs', () => {
     expect(await importFoodLogs(logs, 'Cronometer')).toEqual({ added: 0, duplicatesSkipped: 2, days: 1 });
     expect((sqlite.prepare('select count(*) as n from food_logs').get() as { n: number }).n).toBe(2);
   });
+
+  it('keeps the same food eaten twice in one meal, and still adds nothing on a re-import', async () => {
+    const twice = [logs[0], { ...logs[0], time: '07:50' }, logs[1]];
+    expect(await importFoodLogs(twice, 'Cronometer')).toEqual({ added: 3, duplicatesSkipped: 0, days: 1 });
+    expect(await importFoodLogs(twice, 'Cronometer')).toEqual({ added: 0, duplicatesSkipped: 3, days: 1 });
+    expect((sqlite.prepare('select count(*) as n from food_logs').get() as { n: number }).n).toBe(3);
+  });
 });

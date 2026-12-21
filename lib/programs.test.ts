@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PROGRAMS,
+  baseTrainingMax,
   estimateTrainingMax,
   lighterSuggestion,
   mondayOf,
@@ -47,9 +48,28 @@ describe('weeks and deloads', () => {
     expect(programWeek(state, new Date('2026-12-21T09:00:00')).deload).toBe(true);
     expect(programWeek(state, new Date('2026-12-28T09:00:00'))).toEqual({ week: 5, cycle: 2, weekInCycle: 1, deload: false });
   });
+  it('counts weeks by calendar day across a clock change', () => {
+    // North America falls back on 2026-11-01, New Zealand springs forward on 2026-09-27.
+    expect(programWeek({ startDay: '2026-10-26', deloadEvery: 4 }, new Date(2026, 10, 2, 0, 30)).week).toBe(2);
+    expect(programWeek({ startDay: '2026-10-26', deloadEvery: 4 }, new Date(2026, 10, 1, 23, 30)).week).toBe(1);
+    expect(programWeek({ startDay: '2026-09-21', deloadEvery: 4 }, new Date(2026, 8, 28, 0, 30)).week).toBe(2);
+    expect(programWeek({ startDay: '2026-03-02', deloadEvery: 4 }, new Date(2026, 2, 9, 0, 0)).week).toBe(2);
+    // New Zealand falls back on 2026-04-05.
+    expect(programWeek({ startDay: '2026-03-30', deloadEvery: 4 }, new Date(2026, 3, 6, 0, 30)).week).toBe(2);
+    expect(programWeek({ startDay: '2026-03-30', deloadEvery: 4 }, new Date(2026, 3, 5, 23, 30)).week).toBe(1);
+  });
   it('honours a longer interval', () => {
     expect(programWeek({ ...state, deloadEvery: 6 }, new Date('2026-12-21T09:00:00')).deload).toBe(false);
     expect(programWeek({ ...state, deloadEvery: 6 }, new Date('2027-01-04T09:00:00')).deload).toBe(true);
+  });
+});
+
+describe('editing a training max', () => {
+  it('inverts the per-cycle increase so what you see is what you edit', () => {
+    expect(baseTrainingMax(220, 'Barbell_Squat', 3, 'lb')).toBe(200);
+    expect(trainingMaxFor({ weight: baseTrainingMax(107.5, 'Standing_Military_Press', 2, 'kg')!, unit: 'kg' }, 'Standing_Military_Press', 2)).toBe(107.5);
+    expect(baseTrainingMax(150, 'Barbell_Squat', 1, 'lb')).toBe(150);
+    expect(baseTrainingMax(10, 'Barbell_Squat', 2, 'lb')).toBeNull();
   });
 });
 

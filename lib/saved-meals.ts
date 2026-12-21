@@ -69,7 +69,9 @@ export function parseSavedMeals(raw: string | null | undefined): SavedMeal[] {
       if (!m || typeof m.id !== 'string' || typeof m.name !== 'string' || !Array.isArray(m.items)) return [];
       const items = (m.items as Record<string, unknown>[]).flatMap((it): SavedMealItem[] => {
         const servings = num(it?.servings);
-        if (!it || typeof it.name !== 'string' || servings == null || servings <= 0) return [];
+        const calories = num(it?.calories);
+        // An item whose calories can't be read is dropped, never logged as 0 kcal.
+        if (!it || typeof it.name !== 'string' || servings == null || servings <= 0 || calories == null || calories < 0) return [];
         return [
           {
             key: typeof it.key === 'string' ? it.key : `${m.id}-${it.name}`,
@@ -78,7 +80,7 @@ export function parseSavedMeals(raw: string | null | undefined): SavedMeal[] {
             servings,
             servingSize: num(it.servingSize),
             servingUnit: typeof it.servingUnit === 'string' ? it.servingUnit : null,
-            calories: num(it.calories) ?? 0,
+            calories,
             protein: num(it.protein),
             fat: num(it.fat),
             carb: num(it.carb),

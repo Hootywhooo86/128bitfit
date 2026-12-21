@@ -159,7 +159,7 @@ export default function DetailedNutritionScreen() {
           </Note>
           <Note>
             Percentages are against general adult reference intakes (FDA Daily Values), not a
-            prescription and not adjusted for your body or training. Whole foods from USDA carry
+            prescription and not adjusted for your body or training. Whole foods from USDA and the Canadian Nutrient File carry
             micronutrients; most barcoded products do not.
           </Note>
         </>

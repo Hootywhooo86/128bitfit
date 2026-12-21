@@ -113,7 +113,7 @@ export async function fetchMealPlan(): Promise<PlanDays> {
  * it back stamped now, which is how bitrecipe itself saves an edit.
  */
 export async function addToBitrecipeGrocery(recipes: readonly Pick<BitRecipe, 'id' | 'servings'>[]): Promise<number> {
-  const rows = await family.select<{ data: unknown }>('bitrecipe_items', 'kind=eq.grocery&id=eq.list&select=data&limit=1');
+  const rows = await family.select<{ data: unknown }>('bitrecipe_items', 'kind=eq.grocery&id=eq.list&deleted=eq.false&select=data&limit=1');
   const { list, added } = addRecipesToGrocery(parseGrocery(rows[0]?.data ?? null), recipes);
   if (added === 0) return 0;
   await family.rpc('bitrecipe_push', {

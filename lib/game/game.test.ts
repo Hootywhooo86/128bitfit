@@ -151,6 +151,16 @@ describe('stats', () => {
     });
     expect(consistency(gap, now).value).toBe(66);
   });
+
+  it('CON counts the oldest of eight weeks across a clock change', () => {
+    // Eight weeks back from 2026-11-11 is the week of 2026-09-21; New York
+    // falls back on 2026-11-01 in between (run with TZ=America/New_York).
+    const now = new Date(2026, 10, 11, 12);
+    const weekly = history({
+      sessions: [0, 7, 14, 21, 28, 35, 42, 49].map((d) => session(new Date(2026, 8, 23 + d, 9), [set()])),
+    });
+    expect(consistency(weekly, now)).toMatchObject({ value: 99, note: 'Trained in 8 of the last 8 weeks.' });
+  });
 });
 
 describe('trophies', () => {

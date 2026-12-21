@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameNews } from '@/components/game/GameNews';
 import { Hero } from '@/components/game/Hero';
 import { TrophyIcon } from '@/components/game/TrophyIcon';
@@ -105,7 +105,11 @@ export default function GameScreen() {
   const equip = (kind: CosmeticKind, id: string) => {
     const next = { ...look, [kind]: id };
     setView({ ...view, look: next });
-    void saveLook(next).catch(() => undefined);
+    void saveLook(next).catch((e) => {
+      // Put it back, so the screen doesn't show a look that wasn't kept.
+      setView((v) => (v ? { ...v, look } : v));
+      Alert.alert('Not saved', `That look wasn't saved: ${e instanceof Error ? e.message : String(e)}`);
+    });
   };
 
   return (
