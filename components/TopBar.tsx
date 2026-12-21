@@ -2,7 +2,9 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts } from '@/lib/theme';
+import { PixelFrame } from '@/components/pixel/PixelFrame';
+import { PixelTexture } from '@/components/pixel/PixelTexture';
+import { colors, fonts, pixel } from '@/lib/theme';
 
 /**
  * The app's top bar, from prototype/app-shell.html `.bar`.
@@ -11,6 +13,11 @@ import { colors, fonts } from '@/lib/theme';
  * route's name — the prototype's identity is the brand sitting above every
  * screen, and a stock navigation header reading "Fuel" is what made the ported
  * app stop looking like the prototype.
+ *
+ * Pixel dressing: the wordmark sits on a framed title plate, the back and
+ * settings buttons are small framed keys that drop when pressed, the bar has a
+ * faint scanline wash, and its bottom edge is a 2dp rule with a lit line
+ * above it. Greys only — the bar is chrome.
  */
 export function TopBar({
   section,
@@ -26,18 +33,21 @@ export function TopBar({
 
   return (
     <View style={[s.bar, { paddingTop: insets.top, height: 62 + insets.top }]}>
+      <PixelTexture />
       <View style={s.side}>
-        {onBack ? (
-          <Pressable style={s.btn} onPress={onBack} hitSlop={8}>
-            <Text style={s.btnT}>‹</Text>
-          </Pressable>
-        ) : null}
+        {onBack ? <BarKey glyph="‹" label="Back" onPress={onBack} /> : null}
       </View>
 
       <View style={s.mid}>
         {/* Beside the wordmark, not above it: stacked, the three lines are
             taller than the 62px bar and the section name was clipped. */}
-        <View style={s.brand}>
+        <View style={s.plate}>
+          <PixelFrame
+            border={colors.borderBright}
+            fill={colors.surface}
+            hi={pixel.bevelHi}
+            lo={pixel.bevelLo}
+          />
           <Image source={require('@/assets/brand/logo-topbar.png')} style={s.logo} />
           <Text style={s.ttl}>128BIT FIT</Text>
         </View>
@@ -46,12 +56,36 @@ export function TopBar({
 
       <View style={[s.side, s.right]}>
         {right === 'gear' ? (
-          <Pressable style={s.btn} onPress={() => router.push('/settings')} hitSlop={8}>
-            <Text style={s.btnT}>⚙</Text>
-          </Pressable>
+          <BarKey glyph="⚙" label="Settings" onPress={() => router.push('/settings')} />
         ) : null}
       </View>
+      <View style={s.ruleHi} />
     </View>
+  );
+}
+
+/** A framed square key: 44dp to tap, 34dp drawn, drops `pixel.press` when held. */
+function BarKey({ glyph, label, onPress }: { glyph: string; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      style={s.btn}
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      {({ pressed }) => (
+        <View style={[s.key, pressed && s.keyDown]}>
+          <PixelFrame
+            border={pressed ? colors.borderBright : colors.border}
+            fill={colors.surface}
+            hi={pixel.bevelHi}
+            lo={pixel.bevelLo}
+          />
+          <Text style={s.btnT}>{glyph}</Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -60,23 +94,40 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.bg,
-    borderBottomWidth: 1,
+    borderBottomWidth: pixel.border,
     borderBottomColor: colors.border,
     paddingHorizontal: 6,
   },
   side: { width: 54, alignItems: 'flex-start', justifyContent: 'center' },
   right: { alignItems: 'flex-end' },
-  btn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-  btnT: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  btn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  key: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  keyDown: { transform: [{ translateY: pixel.press }] },
+  btnT: { color: colors.text, fontSize: 20, lineHeight: 24 },
   mid: { flex: 1, alignItems: 'center' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  plate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  /** One lit line along the top of the bottom rule: the bar's bevel. */
+  ruleHi: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 1,
+    backgroundColor: pixel.bevelHi,
+  },
   logo: { width: 16, height: 16 },
   ttl: { fontFamily: fonts.pixel, fontSize: 12.5, letterSpacing: 1, color: colors.text },
   sub: {
     fontFamily: fonts.pixel,
     fontSize: 9,
     color: colors.textDim,
-    marginTop: 5,
+    marginTop: 4,
     letterSpacing: 1.5,
   },
 });
