@@ -12,6 +12,7 @@ import { Alert, AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { adjustRest } from './rest-adjust';
+import { haptic } from './haptics';
 import { DEFAULT_REST_SECONDS as DEFAULT_REST_SECONDS_VALUE } from './rest-timer-defaults';
 import {
   cancelRestNotification,
@@ -136,6 +137,9 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
       cancelRef.current = engineRef.current.schedule(nextEnds, () => {
         // Foreground completion — OS notification may still fire; cancel it.
         void cancelRestNotification();
+        // A tap in the hand when the app is open. Backgrounded, the
+        // notification's own vibration (and its own setting) does this.
+        if (AppState.currentState === 'active') haptic('rest');
         setEndsAt(null);
         setSessionExerciseId(null);
         setSessionId(null);

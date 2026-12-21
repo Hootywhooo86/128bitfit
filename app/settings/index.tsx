@@ -35,6 +35,9 @@ import { Screen } from '@/components/ui';
 import { UpdateCard } from '@/components/UpdateCard';
 import { ToggleRow } from '@/components/ToggleRow';
 import { breakdownPromptOn, setBreakdownPrompt } from '@/lib/ai-breakdown';
+import { fxPrefsNow, loadFxPrefs, setFxPref } from '@/lib/fx-prefs';
+import { haptic } from '@/lib/haptics';
+import { useOsReduceMotion } from '@/lib/motion';
 import { AboutSection } from '@/components/settings/AboutSection';
 import { AiCoachCard, type AiDraft } from '@/components/settings/AiCoachCard';
 import { MaintenanceNote } from '@/components/settings/MaintenanceNote';
@@ -56,7 +59,14 @@ export default function SettingsScreen() {
   const [breakdownAsk, setBreakdownAsk] = useState(true);
   const [game, setGame] = useState(true);
   const [blip, setBlip] = useState(false);
+  const [haptics, setHaptics] = useState(() => fxPrefsNow().haptics);
+  const [reduceMotion, setReduceMotion] = useState(() => fxPrefsNow().reduceMotion);
+  const osReduceMotion = useOsReduceMotion();
   useEffect(() => {
+    void loadFxPrefs().then((p) => {
+      setHaptics(p.haptics);
+      setReduceMotion(p.reduceMotion);
+    });
     void breakdownPromptOn().then(setBreakdownAsk);
     void gameOn().then(setGame);
     void blipOn().then(setBlip);
@@ -328,12 +338,38 @@ export default function SettingsScreen() {
       </Pressable>
 
       <ToggleRow
+        name="Haptics"
+        sub="A light tap when a set is logged, a stronger one for a record, at the end of a rest and on a level-up."
+        value={haptics}
+        onChange={(v) => {
+          setHaptics(v);
+          void setFxPref('haptics', v).then(() => v && haptic('set'));
+        }}
+      />
+
+      <ToggleRow
         name="Offer an AI breakdown when I finish"
         sub="Only asked when an AI key is set up below"
         value={breakdownAsk}
         onChange={(v) => {
           setBreakdownAsk(v);
           void setBreakdownPrompt(v);
+        }}
+      />
+
+      <Text style={styles.label}>Motion</Text>
+      <ToggleRow
+        name="Reduce motion"
+        sub={
+          osReduceMotion
+            ? 'Your phone already asks for less motion, so the app is holding still either way.'
+            : 'Pixel animations show their last frame and screens switch without sliding. Nothing is hidden, only the movement goes.'
+        }
+        value={reduceMotion || osReduceMotion}
+        disabled={osReduceMotion}
+        onChange={(v) => {
+          setReduceMotion(v);
+          void setFxPref('reduceMotion', v);
         }}
       />
 

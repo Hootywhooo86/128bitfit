@@ -88,3 +88,41 @@ export function hourglassSideways(): Rows {
 export const SPARK_DIRECTIONS: [number, number][] = [
   [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1],
 ];
+
+/**
+ * "PR!" in a 3×5 pixel face with a one-pixel shadow ('+') down and right, so
+ * it reads over a ticked row whatever is behind it.
+ */
+const PR_LETTERS: Rows = [
+  '###.###.#',
+  '#.#.#.#.#',
+  '###.##..#',
+  '#...#.#..',
+  '#...#.#.#',
+];
+
+export const PR_GLYPH: Rows = (() => {
+  const w = PR_LETTERS[0].length + 1;
+  const h = PR_LETTERS.length + 1;
+  const grid = Array.from({ length: h }, () => Array.from({ length: w }, () => '.'));
+  PR_LETTERS.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (c === '#' && grid[y + 1][x + 1] === '.') grid[y + 1][x + 1] = '+';
+    })
+  );
+  PR_LETTERS.forEach((row, y) => [...row].forEach((c, x) => c === '#' && (grid[y][x] = '#')));
+  return grid.map((r) => r.join(''));
+})();
+
+/**
+ * Where the PR! pops to, frame by frame: up out of the tick in whole points,
+ * an overshoot and a settle, then a blink before it goes. `null` is a blank
+ * frame — the blink.
+ */
+export const PR_POP_RISE: (number | null)[] = [0, -6, -11, -14, -15, -14, -14, -14, null, -14, null, -14];
+
+/** Blocks of a level bar filled for `fraction` (0–1) of it. Never past the ends. */
+export function barBlocks(fraction: number, blocks: number): number {
+  if (!Number.isFinite(fraction)) return 0;
+  return Math.max(0, Math.min(blocks, Math.round(fraction * blocks)));
+}

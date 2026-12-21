@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUMBBELL_FRAMES, hourglassFrame, hourglassSideways } from './fx-sprites';
+import { DUMBBELL_FRAMES, PR_GLYPH, PR_POP_RISE, barBlocks, hourglassFrame, hourglassSideways } from './fx-sprites';
 import { DEFAULT_LOOK } from './game/cosmetics';
 import { heroPixels, heroRunFrame } from './game/sprites';
 
@@ -55,5 +55,34 @@ describe('running hero', () => {
       expect(f[0]).toHaveLength(stand[0].length);
     }
     expect(JSON.stringify(frames[0])).not.toBe(JSON.stringify(frames[2]));
+  });
+});
+
+describe('PR! pop', () => {
+  it('is a rectangle of letters with a shadow, and only those two inks', () => {
+    const w = PR_GLYPH[0].length;
+    for (const row of PR_GLYPH) {
+      expect(row).toHaveLength(w);
+      expect(row).toMatch(/^[.#+]+$/);
+    }
+    expect(count(PR_GLYPH, '#')).toBeGreaterThan(20);
+    expect(count(PR_GLYPH, '+')).toBeGreaterThan(0);
+  });
+
+  it('rises in whole points, blinks, and is done in under a second', () => {
+    expect(PR_POP_RISE.every((y) => y == null || Number.isInteger(y))).toBe(true);
+    expect(PR_POP_RISE).toContain(null);
+    expect(PR_POP_RISE.length * 70).toBeLessThan(1000);
+  });
+});
+
+describe('level bar blocks', () => {
+  it('fills by the fraction and never past either end', () => {
+    expect(barBlocks(0, 16)).toBe(0);
+    expect(barBlocks(0.5, 16)).toBe(8);
+    expect(barBlocks(1, 16)).toBe(16);
+    expect(barBlocks(1.7, 16)).toBe(16);
+    expect(barBlocks(-0.2, 16)).toBe(0);
+    expect(barBlocks(Number.NaN, 16)).toBe(0);
   });
 });

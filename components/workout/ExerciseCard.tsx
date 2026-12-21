@@ -20,6 +20,7 @@ import type { SetPatch, SetValues } from './types';
 import { activeWorkoutStyles as styles } from './active-styles';
 import type { Suggestion } from '@/lib/progression';
 import { SetRow } from './SetRow';
+import { PixelReveal } from '@/components/fx/PixelReveal';
 
 export function ExerciseCard({
   se,
@@ -108,7 +109,8 @@ export function ExerciseCard({
   const caption = [primaryMuscle.toUpperCase(), se.equipment?.toUpperCase()].filter(Boolean).join(' · ');
 
   return (
-    <View style={[styles.card, isCurrent && styles.cardCurrent]}>
+    // Drops in over 160 ms when it first appears; touchable throughout.
+    <PixelReveal style={[styles.card, isCurrent && styles.cardCurrent]}>
       <View style={styles.cardHeader}>
         <Text style={styles.cardCounter}>
           EXERCISE {index + 1} / {total}
@@ -324,7 +326,7 @@ export function ExerciseCard({
           <Text style={styles.dashedBtnText}>− Remove set</Text>
         </Pressable>
       </View>
-    </View>
+    </PixelReveal>
   );
 }
 
