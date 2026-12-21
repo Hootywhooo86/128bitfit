@@ -107,7 +107,25 @@ export async function ensureDefaultGoals(): Promise<DailyGoals> {
  */
 let searchCache: { key: string; index: FoodIndex } | null = null;
 
+/**
+ * Whether anything at all has been written since the key was last read:
+ * this connection's change counter and SQLite's data version (which moves
+ * when another connection commits). Both unchanged means the catalogue is
+ * too, and the key — a pass over every name — need not be read again. That
+ * pass was half of each keystroke's search.
+ */
+let keyGuard: { stamp: string; key: string } | null = null;
+
+async function writeStamp(): Promise<string> {
+  const [row] = await db.values<[number, number]>(
+    sql`select total_changes(), (select data_version from pragma_data_version)`
+  );
+  return `${row?.[0] ?? ''}:${row?.[1] ?? ''}`;
+}
+
 async function foodIndex(): Promise<FoodIndex> {
+  const stamp = await writeStamp();
+  if (keyGuard?.stamp === stamp && searchCache?.key === keyGuard.key) return searchCache.index;
   const [k] = await db
     .select({
       n: sql<number>`count(*)`,
@@ -117,6 +135,7 @@ async function foodIndex(): Promise<FoodIndex> {
     })
     .from(foods);
   const key = `${k?.n ?? 0}:${k?.top ?? 0}:${k?.len ?? 0}`;
+  keyGuard = { stamp, key };
   if (searchCache?.key === key) return searchCache.index;
   const rows = await db
     .select({ id: foods.id, name: foods.name, brand: foods.brand, source: foods.source })

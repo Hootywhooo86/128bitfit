@@ -29,6 +29,8 @@ type Entry = IndexedFood & {
   text: string;
   /** The name before its first comma — "Eggs" in "Eggs, Grade A, Large". */
   head: string[];
+  /** `head` joined, so a keystroke does not join it again for every food. */
+  headText: string;
   /** The second part — "salmon" in "Fish, salmon, Atlantic, raw". */
   second: string;
   segments: number;
@@ -114,6 +116,7 @@ export function buildIndex(foods: readonly IndexedFood[]): FoodIndex {
       words: w,
       text: ` ${w.join(' ')} `,
       head: words(f.name.split(',')[0] ?? ''),
+      headText: words(f.name.split(',')[0] ?? '').join(' '),
       second: words(f.name.split(',')[1] ?? '').join(' '),
       segments: f.name.split(',').length,
     };
@@ -142,20 +145,61 @@ export function editDistance(a: string, b: string, max: number): number {
   return prev[b.length];
 }
 
-/** How well one query word (any of its variants) fits a food; 0 is no match. */
-function termScore(e: Entry, variantsOfTerm: string[], fuzzy: boolean): number {
-  let best = 0;
-  for (const v of variantsOfTerm) {
-    if (e.text.includes(` ${v} `)) best = Math.max(best, 10 + (e.head.join(' ').includes(v) ? 4 : 0));
-    else if (e.text.includes(` ${v}`)) best = Math.max(best, 6 + (e.head.some((h) => h.startsWith(v)) ? 3 : 0));
-    else if (!v.includes(' ') && v.length >= 3 && e.text.includes(v)) best = Math.max(best, 2);
+/**
+ * One query word, ready to test against every food: its variants with the
+ * padded forms built once, and — for the typo pass — every word in the
+ * catalogue close enough to count, found once per query instead of once per
+ * food. A catalogue of 16,000 names has about a tenth as many distinct words,
+ * so that is the difference between a typo search that stalls the keyboard
+ * and one that does not.
+ */
+type Term = {
+  variants: { v: string; whole: string; start: string; bare: boolean }[];
+  /** Catalogue words within the typo allowance of some variant; null when not fuzzy. */
+  near: Set<string> | null;
+};
+
+/** Every distinct word in an index, computed once per index. */
+const vocabularies = new WeakMap<FoodIndex, string[]>();
+function vocabulary(index: FoodIndex): string[] {
+  let vocab = vocabularies.get(index);
+  if (!vocab) {
+    const all = new Set<string>();
+    for (const e of index) for (const w of e.words) all.add(w);
+    vocab = [...all];
+    vocabularies.set(index, vocab);
   }
-  if (best === 0 && fuzzy) {
+  return vocab;
+}
+
+function prepareTerm(variantsOfTerm: string[], fuzzy: boolean, index: FoodIndex): Term {
+  let near: Set<string> | null = null;
+  if (fuzzy) {
+    near = new Set();
+    const vocab = vocabulary(index);
     for (const v of variantsOfTerm) {
       if (v.includes(' ') || v.length < 4) continue;
       const max = v.length >= 7 ? 2 : 1;
-      if (e.words.some((w) => editDistance(v, w, max) <= max)) best = Math.max(best, 3);
+      for (const w of vocab) if (editDistance(v, w, max) <= max) near.add(w);
     }
+  }
+  return {
+    variants: variantsOfTerm.map((v) => ({ v, whole: ` ${v} `, start: ` ${v}`, bare: !v.includes(' ') && v.length >= 3 })),
+    near,
+  };
+}
+
+/** How well one query word (any of its variants) fits a food; 0 is no match. */
+function termScore(e: Entry, term: Term): number {
+  let best = 0;
+  for (const { v, whole, start, bare } of term.variants) {
+    if (e.text.includes(whole)) best = Math.max(best, 10 + (e.headText.includes(v) ? 4 : 0));
+    else if (e.text.includes(start)) best = Math.max(best, 6 + (e.head.some((h) => h.startsWith(v)) ? 3 : 0));
+    else if (bare && e.text.includes(v)) best = Math.max(best, 2);
+  }
+  if (best === 0 && term.near && term.near.size > 0) {
+    const near = term.near;
+    if (e.words.some((w) => near.has(w))) best = 3;
   }
   return best;
 }
@@ -172,7 +216,8 @@ export type SearchOptions = {
   limit?: number;
 };
 
-function rank(index: FoodIndex, terms: string[][], fuzzy: boolean, query: string, opts: SearchOptions) {
+function rank(index: FoodIndex, rawTerms: string[][], fuzzy: boolean, query: string, opts: SearchOptions) {
+  const terms = rawTerms.map((t) => prepareTerm(t, fuzzy, index));
   const typedWords = words(query).filter((w) => !STOP.has(w));
   const typed = typedWords.join(' ');
   const asked = ` ${typedWords.join(' ')} `;
@@ -181,7 +226,7 @@ function rank(index: FoodIndex, terms: string[][], fuzzy: boolean, query: string
     let score = 0;
     let ok = true;
     for (const t of terms) {
-      const s = termScore(e, t, fuzzy);
+      const s = termScore(e, t);
       if (s === 0) {
         ok = false;
         break;
@@ -194,9 +239,9 @@ function rank(index: FoodIndex, terms: string[][], fuzzy: boolean, query: string
     score -= Math.max(0, e.segments - 3) * 1.5;
     // "Egg, whole, raw" for "egg", not "Egg burrito": a name whose first part
     // is exactly what was typed is the thing itself, not a dish containing it.
-    const head = e.head.join(' ');
+    const head = e.headText;
     if (head === typed) score += 9;
-    else if (terms[0].some((v) => head === v)) score += 6;
+    else if (rawTerms[0].some((v) => head === v)) score += 6;
     else if (e.second === typed) score += 6;
     for (const c of COMMON) if (e.text.includes(` ${c} `) && !asked.includes(` ${c} `)) score += 2;
     for (const n of NICHE) if (e.text.includes(` ${n}`) && !asked.includes(` ${n}`)) score -= 8;
