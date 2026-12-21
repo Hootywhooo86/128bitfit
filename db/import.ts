@@ -124,6 +124,21 @@ function chunk<T>(arr: T[], size: number): T[][] {
 }
 
 /**
+ * Rows per insert. A food row binds 13 values, so 250 rows is 3,250 — well
+ * under SQLite's 32,766-variable limit — and 16,000 foods go in as 65
+ * statements rather than 400.
+ */
+const FOOD_BATCH = 250;
+const EXERCISE_BATCH = 200;
+
+/**
+ * Hands the JS thread back for a frame. The database driver is synchronous,
+ * so without this the whole import runs as one long task and the progress
+ * bar it reports to never draws.
+ */
+const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
  * Idempotent first-launch import of bundled exercises.json + foods.json.
  * Uses DATA_MANIFEST checksums so re-launch skips when data is current.
  */
@@ -162,7 +177,11 @@ export async function importBundledData(
     foodsTotal: foodData.length,
   });
 
+  // One transaction for the whole replace. Every insert used to commit on its
+  // own — four hundred journal syncs on a phone's flash — and a failure part
+  // way through left half a catalogue behind; now it is all or nothing.
   try {
+    await db.run(sql`BEGIN`);
     // Clear previous rows outside the heavy insert loop, but only the bundled
     // ones: an exercise the user made, or that importing their backup created,
     // exists nowhere else and a routine may already point at it.
@@ -176,7 +195,7 @@ export async function importBundledData(
       .delete(foods)
       .where(notInArray(sql`coalesce(${foods.source}, '')`, [...PRESERVED_FOOD_SOURCES]));
 
-    const exBatches = chunk(exerciseData, 50);
+    const exBatches = chunk(exerciseData, EXERCISE_BATCH);
     let exDone = 0;
     for (const batch of exBatches) {
       await db.insert(exercises).values(
@@ -214,7 +233,9 @@ export async function importBundledData(
       foodsTotal: foodData.length,
     });
 
-    const foodBatches = chunk(foodData, 40);
+    await nextFrame();
+
+    const foodBatches = chunk(foodData, FOOD_BATCH);
     let foodDone = 0;
     for (const batch of foodBatches) {
       await db.insert(foods).values(
@@ -235,7 +256,7 @@ export async function importBundledData(
         }))
       );
       foodDone += batch.length;
-      if (foodDone % 400 === 0 || foodDone === foodData.length) {
+      if (foodDone % 1000 === 0 || foodDone === foodData.length) {
         report({
           phase: 'foods',
           message: `Importing foods… ${foodDone}/${foodData.length}`,
@@ -244,6 +265,7 @@ export async function importBundledData(
           foodsDone: foodDone,
           foodsTotal: foodData.length,
         });
+        await nextFrame();
       }
     }
 
@@ -251,7 +273,14 @@ export async function importBundledData(
     await setMeta(META_EX_CHECKSUM, DATA_MANIFEST.exercises.checksum);
     await setMeta(META_FOOD_CHECKSUM, DATA_MANIFEST.foods.checksum);
     await setMeta(META_REPDB_CHECKSUM, REPDB.checksum);
+    await db.run(sql`COMMIT`);
   } catch (err) {
+    // Back to the catalogue as it was; the next launch tries again.
+    try {
+      await db.run(sql`ROLLBACK`);
+    } catch {
+      // Nothing to roll back if BEGIN itself is what failed.
+    }
     const message = err instanceof Error ? err.message : String(err);
     report({ phase: 'error', message: `Import failed: ${message}` });
     throw err;
@@ -270,13 +299,25 @@ export async function importBundledData(
   return { skipped: false, exerciseCount: counts.exercises, foodCount: counts.foods };
 }
 
-/** Ensure indexes for library search. */
+/**
+ * Indexes for library search, and for the joins every workout screen makes.
+ *
+ * The migrations never indexed the foreign keys, so each read of a live
+ * workout, a record check or a food day scanned every set and log ever
+ * written. Created here with IF NOT EXISTS rather than in a migration: they
+ * change no data, and an install that already has them pays nothing.
+ */
 export function ensureIndexes(): void {
   sqlite.execSync(
     `CREATE INDEX IF NOT EXISTS idx_exercises_name ON exercises(name);
      CREATE INDEX IF NOT EXISTS idx_exercises_equipment ON exercises(equipment);
      CREATE INDEX IF NOT EXISTS idx_foods_name ON foods(name);
      CREATE INDEX IF NOT EXISTS idx_foods_barcode ON foods(barcode);
-     CREATE INDEX IF NOT EXISTS idx_foods_gtin ON foods(gtin);`
+     CREATE INDEX IF NOT EXISTS idx_foods_gtin ON foods(gtin);
+     CREATE INDEX IF NOT EXISTS idx_sets_session_exercise ON sets(session_exercise_id, set_index);
+     CREATE INDEX IF NOT EXISTS idx_session_exercises_session ON session_exercises(session_id, position);
+     CREATE INDEX IF NOT EXISTS idx_session_exercises_exercise ON session_exercises(exercise_id);
+     CREATE INDEX IF NOT EXISTS idx_workout_sessions_status ON workout_sessions(status, started_at);
+     CREATE INDEX IF NOT EXISTS idx_food_logs_logged_at ON food_logs(logged_at);`
   );
 }

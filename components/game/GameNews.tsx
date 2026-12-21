@@ -11,6 +11,7 @@ import {
 } from '@/db/game-queries';
 import { useAccent } from '@/lib/accent';
 import { playBlip } from '@/lib/game/blip';
+import { haptic } from '@/lib/haptics';
 import type { Look } from '@/lib/game/cosmetics';
 import { TROPHIES } from '@/lib/game/trophies';
 import { colors, fonts, spacing } from '@/lib/theme';
@@ -51,6 +52,7 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
           setLook(view.look);
           setNews(fresh);
           setToast(fresh.trophies.length > 0 && !fresh.levelUp);
+          if (fresh.levelUp) haptic('levelUp');
           if (await blipOn()) void playBlip();
         } catch {
           // The game layer never gets in the way of the screen it sits on.
