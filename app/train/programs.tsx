@@ -139,7 +139,7 @@ export default function ProgramsScreen() {
             <CardHead title={currentT.name.toUpperCase()} note={programHeadline(currentT, week)} />
             <Text style={s.body}>
               {week.deload
-                ? 'Deload week: same movements, lighter weights, about half the sets. Suggestions in your workouts say what.'
+                ? 'Deload week: same movements, lighter weights, and fewer sets if you like. Suggestions in your workouts say what.'
                 : `Deload every ${current.deloadEvery} weeks — next in week ${week.week + (current.deloadEvery - week.weekInCycle)}.`}
             </Text>
             {waveLifts(currentT).map((id) => {

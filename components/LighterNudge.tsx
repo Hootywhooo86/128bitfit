@@ -41,7 +41,7 @@ export function LighterNudge({ routineId }: { routineId: string }) {
       <Text style={s.head}>READINESS: {GRADE_LABEL[grade].toUpperCase()}</Text>
       <Text style={s.body}>
         {reasons[0] ? `${reasons[0]} ` : ''}Want a lighter session? Same exercises at about 90% of last time’s weight,
-        roughly half the sets. Your call — it’s an estimate.
+        and skip a set or two if you like. Your call — it’s an estimate.
       </Text>
       <View style={s.row}>
         <Pressable style={[s.btn, s.primary, busy && { opacity: 0.6 }]} onPress={() => void goLighter()}>

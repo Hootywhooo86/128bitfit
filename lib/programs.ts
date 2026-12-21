@@ -376,7 +376,7 @@ export function lighterSuggestion(input: {
     kind: 'deload',
     weight,
     unit: top.unit,
-    reason: `${input.why}: ${weight} ${top.unit}, about half your usual sets. Back to normal next time.`,
+    reason: `${input.why}: ${weight} ${top.unit}. Skip a set or two if you like. Back to normal next time.`,
   };
 }
 
