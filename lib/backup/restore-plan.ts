@@ -424,8 +424,10 @@ export function planRestore(text: string, documentDir: string): RestorePlan {
       const measuredAt = date(r.measured_at);
       const sites = ['waist', 'chest', 'arms', 'thighs', 'hips', 'neck'] as const;
       const site = sites.find((x) => x === r.site);
-      if (!id || !site || value == null || value <= 0 || !measuredAt) return null;
-      return { id, site, value, unit: r.unit === 'cm' ? ('cm' as const) : ('in' as const), measuredAt, note: str(r.note) };
+      // A unit that isn't cm or in can't be read: skipped, not guessed as inches.
+      const unit = r.unit === 'cm' || r.unit === 'in' ? r.unit : null;
+      if (!id || !site || value == null || value <= 0 || !measuredAt || !unit) return null;
+      return { id, site, value, unit, measuredAt, note: str(r.note) };
     }),
     customExercises: take('custom_exercises', (r) => {
       const id = str(r.id);

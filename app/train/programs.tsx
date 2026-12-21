@@ -62,6 +62,8 @@ export default function ProgramsScreen() {
       if (est && est.unit === unit) {
         next[id] = String(est.weight);
         notes[id] = 'Estimated from your last session (90% of your estimated max). Check it.';
+      } else if (est) {
+        notes[id] = `Your last session was logged in ${est.unit}, so it can't be used here. Enter a training max in ${unit}.`;
       } else {
         notes[id] = 'No history to estimate from. Use about 90% of a weight you could lift once.';
       }
@@ -161,16 +163,22 @@ export default function ProgramsScreen() {
                             Alert.alert('Training max', 'Enter a positive number.');
                             return;
                           }
-                          await setTrainingMax(id, n, unit);
-                          setEditing(null);
-                          await load();
+                          try {
+                            // What you see is what you edit: the number is this cycle's
+                            // training max, in the unit it was set in.
+                            await setTrainingMax(id, n, base?.unit ?? unit, week.cycle);
+                            setEditing(null);
+                            await load();
+                          } catch (e) {
+                            Alert.alert('Training max', e instanceof Error ? e.message : String(e));
+                          }
                         }}
                       >
                         <Text style={s.link}>SAVE</Text>
                       </Pressable>
                     </>
                   ) : (
-                    <Pressable hitSlop={6} onPress={() => setEditing({ id, value: base ? String(base.weight) : '' })}>
+                    <Pressable hitSlop={6} onPress={() => setEditing({ id, value: base ? String(trainingMaxFor(base, id, week.cycle)) : '' })}>
                       <Text style={s.link}>EDIT</Text>
                     </Pressable>
                   )}

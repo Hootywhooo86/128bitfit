@@ -18,7 +18,7 @@ describe('addToBitrecipeGrocery', () => {
     rpc.mockResolvedValueOnce(1);
     const before = Date.now();
     expect(await addToBitrecipeGrocery([{ id: 'a', servings: 4 }, { id: 'b', servings: 3 }])).toBe(1);
-    expect(select.mock.calls[0][1]).toContain('kind=eq.grocery&id=eq.list');
+    expect(select.mock.calls[0][1]).toContain('kind=eq.grocery&id=eq.list&deleted=eq.false');
     expect(rpc).toHaveBeenCalledTimes(1);
     const [fn, args] = rpc.mock.calls[0] as [string, { items: { kind: string; id: string; data: { entries: unknown[] }; deleted: boolean; modified: number }[] }];
     expect(fn).toBe('bitrecipe_push');

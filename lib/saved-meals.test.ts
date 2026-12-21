@@ -39,6 +39,15 @@ describe('saved meals', () => {
     expect(parseSavedMeals('nope')).toEqual([]);
   });
 
+  it('skips an item whose calories cannot be read rather than logging it as 0 kcal', () => {
+    const raw = JSON.stringify([
+      { id: 'sm1', name: 'Lunch', createdAt: 1, items: [{ ...itemFromLog(log()), calories: 'x' }, itemFromLog(log({ id: 'b' }))] },
+    ]);
+    const [meal] = parseSavedMeals(raw);
+    expect(meal.items).toHaveLength(1);
+    expect(meal.items[0].calories).toBe(143);
+  });
+
   it('tidies names', () => {
     expect(cleanMealName('  my   usual\\nbreakfast ')).toBe('my usual\\nbreakfast');
     expect(cleanMealName('x'.repeat(60))).toHaveLength(40);

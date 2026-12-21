@@ -1,15 +1,17 @@
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import {
+  baseTrainingMax,
   mondayOf,
   parseProgramState,
   programById,
   programWeek,
+  trainingMaxFor,
   type ProgramContext,
   type ProgramState,
 } from '@/lib/programs';
 import { db } from './client';
 import { setWeekPlan } from './schedule-settings';
-import { exercises, settings } from './schema';
+import { exercises, routines, settings } from './schema';
 import { getSetting, setSetting } from './settings-store';
 import { createRoutine } from './workout/routines';
 
@@ -24,6 +26,10 @@ export async function getProgram(): Promise<ProgramState | null> {
  * Makes one routine per distinct programme day ("PPL · Push"), puts them on
  * the weekly schedule with the other days as rest, and starts week 1 this
  * week. Existing routines are left alone; the old schedule is replaced.
+ *
+ * A routine this programme made before (same name, still carrying the
+ * programme's note) is used again rather than copied, so stopping and
+ * restarting doesn't pile up "PPL · Push" duplicates.
  */
 export async function applyProgram(
   templateId: string,
@@ -35,10 +41,20 @@ export async function applyProgram(
   const routineIds: string[] = [];
   for (const day of t.days) {
     let id = byName.get(day.name);
+    const name = `${t.short} · ${day.name}`;
+    const notes = `From the ${t.name} programme.`;
+    if (!id) {
+      const [existing] = await db
+        .select({ id: routines.id })
+        .from(routines)
+        .where(and(eq(routines.name, name), eq(routines.notes, notes)))
+        .limit(1);
+      id = existing?.id;
+    }
     if (!id) {
       id = await createRoutine({
-        name: `${t.short} · ${day.name}`,
-        notes: `From the ${t.name} programme.`,
+        name,
+        notes,
         exercises: day.exercises.map((e) => ({
           exerciseId: e.exerciseId,
           targetSets: e.sets,
@@ -69,10 +85,18 @@ export async function stopProgram(): Promise<void> {
   await db.delete(settings).where(eq(settings.key, KEY));
 }
 
-export async function setTrainingMax(exerciseId: string, weight: number, unit: string): Promise<void> {
+/**
+ * Sets a 5/3/1 training max as it should be in `cycle` — the number the
+ * Programs screen shows — and stores the cycle-1 base that produces it.
+ */
+export async function setTrainingMax(exerciseId: string, weight: number, unit: string, cycle: number): Promise<void> {
   const p = await getProgram();
-  if (!p) return;
-  p.trainingMax = { ...(p.trainingMax ?? {}), [exerciseId]: { weight, unit } };
+  if (!p) throw new Error('No programme is running, so there is nothing to save the training max to.');
+  const base = baseTrainingMax(weight, exerciseId, cycle, unit);
+  if (base == null) {
+    throw new Error(`That is below what this cycle has already added (${trainingMaxFor({ weight: 0, unit }, exerciseId, cycle)} ${unit}). Enter a higher training max.`);
+  }
+  p.trainingMax = { ...(p.trainingMax ?? {}), [exerciseId]: { weight: base, unit } };
   await setSetting(KEY, JSON.stringify(p));
 }
 

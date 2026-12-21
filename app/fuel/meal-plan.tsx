@@ -74,14 +74,14 @@ export default function MealPlanScreen() {
 
   const logOne = async (r: BitRecipe) => {
     if (busy) return;
-    const food = await importedBitrecipeFood(r.id);
-    if (!food) {
-      // Not in bitfit yet: bring it in first, so what's logged has numbers.
-      router.push({ pathname: '/fuel/bitrecipe', params: { id: r.id } });
-      return;
-    }
     setBusy(r.id);
     try {
+      const food = await importedBitrecipeFood(r.id);
+      if (!food) {
+        // Not in bitfit yet: bring it in first, so what's logged has numbers.
+        router.push({ pathname: '/fuel/bitrecipe', params: { id: r.id } });
+        return;
+      }
       await logFoodFromCatalog(food, { servings: 1, mealType: defaultMealTypeForHour(new Date().getHours()) });
       Alert.alert('Logged', `1 serving of ${r.title}.`);
     } catch (e) {
