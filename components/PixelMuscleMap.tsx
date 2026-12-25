@@ -1,20 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { FULL_SETS, IMAGE_H, IMAGE_W, muscleAt, paint, toPaths, type Eyes } from '@/lib/muscle-figure/figure';
+import { IMAGE_H, IMAGE_W, muscleAt, paint, toPaths, type Eyes } from '@/lib/muscle-figure/figure';
 import type { View as Side } from '@/lib/muscle-figure/shapes';
 import { MUSCLE_GROUPS, MUSCLE_LABELS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
 import { useReduceMotion } from '@/lib/motion';
 import { colors, fonts, muscleHeat, spacing, themedStyles } from '@/lib/theme';
 
 /**
- * The muscle map: a lit pixel figure, front and back, whose muscles fill from
- * the bottom up as sets are logged — full at ten sets — in the heat colour
- * for the count. Grey is untrained. Tap a muscle to see its name and sets.
+ * The muscle map: a lit pixel figure, front and back. A trained muscle is
+ * coloured whole, in the heat colour for its set count. Grey is untrained.
+ * Tap a muscle to see its name and sets.
  *
- * When sets are added the new pixels drop in row by row, and the muscles that
- * changed flash white for one frame. An empty map glances about and blinks,
- * waiting to be filled. Both stop with Reduce motion on.
+ * When sets are added the muscles that changed flash white for a moment. An
+ * empty map glances about and blinks, waiting to be filled. Both stop with
+ * Reduce motion on.
  *
  * Drawn with SVG, one path per colour, at a whole number of physical pixels
  * per figure pixel so every edge lands on the screen's own pixel grid and
@@ -36,12 +36,12 @@ export function PixelMuscleMap({
 }) {
   const [picked, setPicked] = useState<MuscleGroup | null>(null);
   const ratio = PixelRatio.get();
-  const cell = Math.max(1, Math.floor((width * ratio) / IMAGE_W)) / ratio;
+  const cell = Math.max(1, Math.round((width * ratio) / IMAGE_W)) / ratio;
   const still = useReduceMotion();
-  const { shown, flash } = useFillIn(tally, still);
+  const flash = useFlash(tally, still);
   const worked = MUSCLE_GROUPS.filter((m) => tally[m] > 0);
   const eyes = useGlance(worked.length === 0 && !still);
-  const key = `${MUSCLE_GROUPS.map((m) => shown[m]).join(',')}|${[...flash].join(',')}`;
+  const key = `${MUSCLE_GROUPS.map((m) => tally[m]).join(',')}|${[...flash].join(',')}`;
 
   const onTap = (side: Side) => (e: GestureResponderEvent) => {
     const m = muscleAt(side, e.nativeEvent.locationX / cell, e.nativeEvent.locationY / cell);
@@ -55,7 +55,7 @@ export function PixelMuscleMap({
           <View key={side} style={styles.col}>
             <Figure
               side={side}
-              tally={shown}
+              tally={tally}
               flash={flash}
               eyes={side === 'front' ? eyes : 'ahead'}
               tallyKey={`${key}|${side === 'front' ? eyes : ''}`}
@@ -73,36 +73,27 @@ export function PixelMuscleMap({
         </Text>
       ) : null}
 
-      <View style={styles.legend}>
-        <Key colour={muscleHeat.light} label="1–3" />
-        <Key colour={muscleHeat.medium} label="4–7" />
-        <Key colour={muscleHeat.heavy} label="8+ SETS" />
-      </View>
+      <MuscleLegend />
 
       {worked.length === 0 ? (
         <Text style={styles.note}>{empty ?? 'Nothing trained yet. Log a set and the muscles it works fill in.'}</Text>
       ) : compact ? null : (
         <Text style={styles.note}>
-          A muscle fills from the bottom up and is full at {FULL_SETS} sets. Tap one to see its count.
+          Colour shows how many sets a muscle has had. Grey ones have had none. Tap one for its count.
         </Text>
       )}
     </View>
   );
 }
 
-const DROP_STEPS = 5;
-const DROP_MS = 60;
-const FLASH_MS = 90;
+const FLASH_MS = 120;
 const NO_FLASH: ReadonlySet<MuscleGroup> = new Set();
 
 /**
- * The tally to draw, which trails the real one for a moment when sets are
- * added: it climbs in DROP_STEPS steps, then the muscles that grew flash.
- * The first tally a map is given is drawn at once — that is loading, not a
- * set landing.
+ * The muscles to flash because sets were just added to them. Nothing flashes
+ * for the first tally a map is given: that is loading, not a set landing.
  */
-function useFillIn(tally: MuscleTally, still: boolean) {
-  const [shown, setShown] = useState(tally);
+function useFlash(tally: MuscleTally, still: boolean): ReadonlySet<MuscleGroup> {
   const [flash, setFlash] = useState<ReadonlySet<MuscleGroup>>(NO_FLASH);
   const prev = useRef<MuscleTally | null>(null);
   const key = MUSCLE_GROUPS.map((m) => tally[m]).join(',');
@@ -111,30 +102,18 @@ function useFillIn(tally: MuscleTally, still: boolean) {
     const from = prev.current;
     prev.current = tally;
     const grew = from ? MUSCLE_GROUPS.filter((m) => tally[m] > from[m]) : [];
-    if (!from || still || grew.length === 0) {
-      setShown(tally);
+    if (still || grew.length === 0) {
       setFlash(NO_FLASH);
       return;
     }
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let k = 1; k <= DROP_STEPS; k++) {
-      timers.push(
-        setTimeout(() => {
-          const step = { ...tally };
-          for (const m of grew) step[m] = from[m] + ((tally[m] - from[m]) * k) / DROP_STEPS;
-          setShown(step);
-        }, k * DROP_MS)
-      );
-    }
-    const end = (DROP_STEPS + 1) * DROP_MS;
-    timers.push(setTimeout(() => setFlash(new Set(grew)), end));
-    timers.push(setTimeout(() => setFlash(NO_FLASH), end + FLASH_MS));
-    return () => timers.forEach(clearTimeout);
+    setFlash(new Set(grew));
+    const t = setTimeout(() => setFlash(NO_FLASH), FLASH_MS);
+    return () => clearTimeout(t);
     // The key stands in for the tally: a new object with the same counts is not a change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, still]);
 
-  return { shown, flash };
+  return flash;
 }
 
 /** Where the empty figure looks: mostly ahead, now and then aside, a blink. */
@@ -150,7 +129,7 @@ function useGlance(active: boolean): Eyes {
   return active ? GLANCE[i] : 'ahead';
 }
 
-function formatSets(n: number): string {
+export function formatSets(n: number): string {
   if (n <= 0) return 'not trained';
   return `${Number.isInteger(n) ? n : n.toFixed(1)} ${n === 1 ? 'set' : 'sets'}`;
 }
@@ -176,16 +155,30 @@ const Figure = React.memo(
     const paths = useMemo(() => toPaths(paint(side, tally, { flash, eyes })), [side, tally, flash, eyes]);
     return (
       <Pressable onPress={onPress} accessibilityRole="image" accessibilityLabel={`Muscle map, ${side}`}>
-        <Svg width={IMAGE_W * cell} height={IMAGE_H * cell} viewBox={`0 0 ${IMAGE_W} ${IMAGE_H}`}>
-          {paths.map((p) => (
-            <Path key={p.colour} d={p.d} fill={p.colour} />
-          ))}
-        </Svg>
+        {/* Touches land on the Pressable, so locationX counts from the figure's corner, not a shape's. */}
+        <View style={styles.noTouch}>
+          <Svg width={IMAGE_W * cell} height={IMAGE_H * cell} viewBox={`0 0 ${IMAGE_W} ${IMAGE_H}`}>
+            {paths.map((p) => (
+              <Path key={p.colour} d={p.d} fill={p.colour} />
+            ))}
+          </Svg>
+        </View>
       </Pressable>
     );
   },
   (a, b) => a.side === b.side && a.tallyKey === b.tallyKey && a.cell === b.cell
 );
+
+/** The fixed set-count scale both muscle figures are painted by. */
+export function MuscleLegend() {
+  return (
+    <View style={styles.legend}>
+      <Key colour={muscleHeat.light} label="1–3" />
+      <Key colour={muscleHeat.medium} label="4–7" />
+      <Key colour={muscleHeat.heavy} label="8+ SETS" />
+    </View>
+  );
+}
 
 function Key({ colour, label }: { colour: string; label: string }) {
   return (
@@ -199,6 +192,7 @@ function Key({ colour, label }: { colour: string; label: string }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { gap: spacing.sm },
+    noTouch: { pointerEvents: 'none' },
     screen: {
       flexDirection: 'row',
       justifyContent: 'center',

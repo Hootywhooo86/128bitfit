@@ -57,7 +57,7 @@ export function AiCoachCard({
     <View style={styles.aiCard}>
       <Text style={styles.aiTitle}>AI Coach — Bring your own key</Text>
       <Text style={styles.muted}>
-        128BIT FIT does not sell AI subscriptions. Paste a key from Anthropic, OpenAI, Gemini,
+        FitPix does not sell AI subscriptions. Paste a key from Anthropic, OpenAI, Gemini,
         OpenRouter, Groq, or point at a custom OpenAI-compatible endpoint (e.g. Ollama). Your key stays
         on this device.
       </Text>

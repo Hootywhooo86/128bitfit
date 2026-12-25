@@ -1,5 +1,5 @@
 /**
- * Open Food Facts v2 client + normalization for 128BIT FIT.
+ * Open Food Facts v2 client + normalization for FitPix.
  * Public API only; per-barcode lookups (no bulk import).
  * Data © Open Food Facts contributors — ODbL.
  */

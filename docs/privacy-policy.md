@@ -1,8 +1,8 @@
-# 128BIT FIT — Privacy Policy
+# FitPix — Privacy Policy
 
 **Last updated:** 21 September 2026
 
-128BIT FIT is a training and nutrition tracker. This policy describes exactly
+FitPix is a training and nutrition tracker. This policy describes exactly
 what the app does with your data. It is written against what the code actually
 does; if the two ever disagree, the code is the bug.
 
@@ -122,7 +122,7 @@ the app and work with no connection at all.
 
 ## Children
 
-128BIT FIT is not directed at children under 13 and should not be used by them.
+FitPix is not directed at children under 13 and should not be used by them.
 
 ## Changes
 

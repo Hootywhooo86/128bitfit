@@ -1,15 +1,13 @@
 """
-Build the app icon set from the heart sprite below.
+Build the app icon set from the pixel F sprite below.
 
 Run with `python3 scripts/build-icons.py` after editing SPRITE. Requires
 Pillow; it is not a build step, so the generated PNGs are committed.
 
-The heart was supplied as an AI-rendered JPEG: soft edges, compression noise,
-and "pixels" of uneven size that no grid lines up with. Scaling that would
-blur at every size, so it is redrawn here by hand as a 26 x 25 grid, like the
-character sprite, and rendered at whole-number scales only. Each cell becomes
-an exact square of one colour at every size, which is what pixel art needs to
-stay crisp on a launcher.
+The logo is an F whose arms break into pixels, with a weight plate on its
+stem. It is rendered at whole-number scales only: each cell becomes an exact
+square of one colour at every size, which is what pixel art needs to stay
+crisp on a launcher.
 
 Two things this script gets right:
 
@@ -17,54 +15,58 @@ Two things this script gets right:
    circle, squircle or rounded square depending on the phone, and only a
    66dp circle of the 108dp canvas is guaranteed to survive. The scale is
    chosen so every opaque pixel sits inside that circle, measured rather
-   than assumed from the bounding box, because the heart's widest rows sit
-   off-centre, where a box-based fit would clip them.
+   than assumed from the bounding box.
 
 2. The themed (monochrome) icon is a silhouette Android tints itself. The
-   dumbbell and heartbeat are cut out of it, so the themed icon keeps the
-   design instead of becoming a plain heart.
+   plate is cut out of it, so the themed icon keeps the design.
 """
 from math import floor, hypot
 
 from PIL import Image
 
-# T teal, N navy, W shine, L plate highlight, . transparent.
+# T teal, L lit edge, D shaded edge, K deepest corner, W shine, N navy, . transparent.
 SPRITE = """
-.....TTTTT......TTTTT.....
-...TTTTTTTTT..TTTTTTTTT...
-..TTWWTTTTTTTTTTTTTTTTTT..
-.TTWTTTTTTTNTTTTTTTTTTTTT.
-.TTTTTTTTTTNTTTTTTTTTTTTT.
-TTTTTTTTTTNTNTTTTTTTTTTTTT
-TTTNNNNTTTNTNTTTTTTNNNNTTT
-TTNNNNNTTTNTNTTTTTTNNNNNTT
-TTNLLNNTTTNTTNTTTTTNNLLNTT
-TTNLNNNNNNNTTNTNNNNNNNLNTT
-TTNNNNNNNNTTTNTNNNNNNNNNTT
-TTNNNNNTTTTTTNTNTTTNNNNNTT
-.TNNNNNTTTTTTTNTTTTNNNNNT.
-.TTNNNNTTTTTTTNTTTTNNNNTT.
-..TTTTTTTTTTTTTTTTTTTTTT..
-...TTTTTTTTTTTTTTTTTTTT...
-....TTTTTTTTTTTTTTTTTT....
-.....TTTTTTTTTTTTTTTT.....
-......TTTTTTTTTTTTTT......
-.......TTTTTTTTTTTT.......
-........TTTTTTTTTT........
-.........TTTTTTTT.........
-..........TTTTTT..........
-...........TTTT...........
-............TT............
+.......................D...
+LLLLLLLLLLLLLLLLLD.LLL.....
+LTTTTTTTTTTTTTTTTD.LLL....L
+LTWWTTTTTTTTTTTTDD.LLL.TT..
+LTWTTTTTTTTTTTTTTD.....TT..
+LTTTTTTTTTTTTTTTDD.TTT.....
+LTTTTTTDTDTDTDTDTD.TTT.....
+LTTTTTDDDDDDDDDDDK.TTT..D..
+LTTTTDD....................
+LTTTTTD....................
+LTTTTDD....................
+LTTTTTD....................
+LTTTTTD....................
+LTTTTTTLLLLLLD.LL......D...
+LTTTTTTTTTTTTD.LL..TT......
+LTTTTTTTTTTTDD.....TT......
+LTTTTTTTTTTTTD.TTT....L....
+LTTTTTDTDTDTDD.TTT.........
+LTTTTDTDDDDDDK.TTT..D......
+LTTTTTD....................
+LTTTTDD....................
+LTNNNTD....................
+LNTTTND....................
+LNTTTND....................
+LNTTTND....................
+LTNNNTD....................
+LTTTTDD....................
+LTDTDTD....................
+DDDDDDK....................
 """
 
 PALETTE = {
     'T': (36, 212, 192),
+    'L': (111, 245, 227),
+    'D': (20, 153, 141),
+    'K': (11, 95, 99),
+    'W': (234, 255, 251),
     'N': (12, 34, 73),
-    'W': (214, 246, 240),
-    'L': (185, 218, 217),
 }
 # Opaque in the themed icon; everything else is cut out.
-MONO_SOLID = {'T', 'W'}
+MONO_SOLID = {'T', 'L', 'D', 'K', 'W'}
 
 OUT = 'assets/images'
 BG = (0, 0, 0)  # Matches colors.bg in lib/theme and app.json's backgrounds.
@@ -135,11 +137,11 @@ on_canvas(1024, safe, mono=True).save(f'{OUT}/android-icon-monochrome.png')
 on_canvas(512, fit(512, 0.70)).save(f'{OUT}/splash-icon.png')
 on_canvas(196, fit(196, 0.84), BG).convert('RGB').save(f'{OUT}/favicon.png')
 
-# Top bar: drawn at 16dp, so 2px cells (52px) cover a 3x screen.
-on_canvas(52, 2).save('assets/brand/logo-topbar.png')
+# Top bar: drawn at 20dp, so 2px cells cover a 3x screen.
+on_canvas(60, 2).save('assets/brand/logo-topbar.png')
 
 # The master, for anything else that wants the logo.
-on_canvas(W * 20 + 40, 20).save('assets/brand/logo.png')
+on_canvas(max(W, H) * 20 + 40, 20).save('assets/brand/logo.png')
 
 print(f'sprite {W}x{H}; adaptive cell {safe}px')
 for name in ('icon', 'android-icon-foreground', 'android-icon-background',

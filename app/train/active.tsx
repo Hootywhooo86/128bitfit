@@ -53,6 +53,7 @@ import { shouldKeepAwake } from '@/lib/session-awake';
 import { useSessionAwake } from '@/lib/use-session-awake';
 import { colors } from '@/lib/theme';
 import { sessionStats } from '@/lib/session-stats';
+import { formatLoadDistance } from '@/lib/track-mode';
 import type { SetPatch, SetValues } from '@/components/workout/types';
 import { activeWorkoutStyles as styles } from '@/components/workout/active-styles';
 import { Elapsed } from '@/components/workout/Elapsed';
@@ -311,7 +312,7 @@ export default function ActiveWorkoutScreen() {
   }
 
   const allSets = workout.exercises.flatMap((ex) => ex.sets);
-  const stats = sessionStats(allSets);
+  const stats = sessionStats(allSets, units);
   // Hidden while the keyboard is up: a number half typed is not saved yet, and
   // the button would log the old one.
   const next = typing ? null : nextSetToLog(workout.exercises, currentExerciseId);
@@ -353,6 +354,16 @@ export default function ActiveWorkoutScreen() {
             </Text>
             <Text style={styles.statL}>{units.toUpperCase()} VOLUME</Text>
           </View>
+          {stats.loadDistance != null ? (
+            <View
+              style={styles.stat}
+              accessible
+              accessibilityLabel={`Weight times distance: ${formatLoadDistance(stats.loadDistance, units)}`}
+            >
+              <Text style={styles.statV}>{stats.loadDistance.toLocaleString()}</Text>
+              <Text style={styles.statL}>{units.toUpperCase()} × METRES</Text>
+            </View>
+          ) : null}
           <View style={styles.stat}>
             <Elapsed since={workout.session.startedAt} style={styles.statV} />
             <Text style={styles.statL}>ELAPSED</Text>

@@ -206,7 +206,7 @@ export type PickContext = {
   injuries: string[];
 };
 
-export const PICK_SYSTEM = `You are 128BIT FIT Coach choosing one strength session for today.
+export const PICK_SYSTEM = `You are FitPix Coach choosing one strength session for today.
 
 Rules:
 - Choose ONLY from the numbered exercise list. Answer with their refs (e1, e2…), never a name you made up.

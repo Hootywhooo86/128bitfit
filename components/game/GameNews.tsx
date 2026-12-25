@@ -99,7 +99,7 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
             </Text>
             {look ? (
               <View style={s.heroBox}>
-                <Hero look={look} px={4} />
+                <Hero look={look} px={2} />
               </View>
             ) : null}
             {news.levelUp?.unlocked.length ? (

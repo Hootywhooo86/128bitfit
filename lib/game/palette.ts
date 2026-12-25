@@ -7,11 +7,14 @@ import type { Tone } from './sprites';
  */
 const GREYS: Record<Exclude<Tone, 'accent' | 'accentDim'>, string> = {
   outline: '#3a3a3a',
-  hair: '#5a5a5a',
+  hair: '#4c4c4c',
+  hairLight: '#6e6e6e',
   dark: '#4a4a4a',
   mid: '#8a8a8a',
-  skin: '#c4c4c4',
-  light: '#e2e2e2',
+  skin: '#b4b4b4',
+  skinDark: '#868686',
+  light: '#ececec',
+  lightDark: '#bdbdbd',
   white: '#ffffff',
 };
 

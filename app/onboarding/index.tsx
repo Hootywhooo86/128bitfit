@@ -157,7 +157,7 @@ export default function OnboardingScreen() {
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 48 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.brand}>128BIT FIT</Text>
+        <Text style={styles.brand}>FITPIX</Text>
         <Text style={styles.title}>Welcome</Text>
         <View style={styles.stepRow}>
           {STEPS.map((s, i) => (

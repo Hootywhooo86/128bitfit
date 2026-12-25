@@ -277,7 +277,7 @@ export class AiCoachError extends Error {
   }
 }
 
-const SYSTEM_PROMPT = `You are 128BIT FIT Coach — a practical fitness and nutrition coach inside an offline-first training app.
+const SYSTEM_PROMPT = `You are FitPix Coach — a practical fitness and nutrition coach inside an offline-first training app.
 
 Rules:
 - Give actionable, concise coaching grounded in the user's local context (macros, workouts, weight, goals).

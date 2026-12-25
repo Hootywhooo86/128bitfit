@@ -104,7 +104,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
 
     return (
       <View style={styles.center}>
-        <Text style={styles.brand}>128BIT FIT</Text>
+        <Text style={styles.brand}>FITPIX</Text>
         <ActivityIndicator size="large" color={colors.accent} style={{ marginVertical: spacing.md }} />
         <Text style={styles.title}>
           {!success ? 'Preparing database…' : progress?.message ?? 'Loading offline data…'}

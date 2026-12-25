@@ -6,18 +6,16 @@
  * not depend on the data, so each view is built once and cached. Painting is a
  * single pass over the grid and runs on every logged set.
  *
- * Each muscle group fills from the bottom up as sets are logged, full at
- * FULL_SETS, in the heat colour for its set count. Nothing logged is grey:
+ * A muscle group with any sets logged is coloured whole, in the heat colour
+ * for its count. Nothing logged is grey:
  * absence of load, never a low amount of it.
  */
 import { loadLevel, MUSCLE_GROUPS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
-import { FLOOR, GLINT, GLINT_GREY, OUTLINE, rampFor, SEAM, TONES, type Paint } from './colour';
-import { CANVAS_H, CANVAS_W, contains, DETAIL, expand, NON_MUSCLE, silhouette, type View } from './shapes';
+import { FLOOR, GLINT, GLINT_GREY, OUTLINE, rampFor, SEAM, TONES, FACE, type Paint } from './colour';
+import { bounds, CANVAS_H, CANVAS_W, contains, DETAIL, expand, NON_MUSCLE, silhouette, type Shape, type View } from './shapes';
 
-export const GRID_W = 96;
-export const GRID_H = 192;
-/** Fills a muscle completely. Ten hard sets a week is a common hypertrophy floor. */
-export const FULL_SETS = 10;
+export const GRID_W = 128;
+export const GRID_H = 256;
 /** Empty rows under the feet for the floor shadow. */
 const FLOOR_ROWS = 5;
 
@@ -34,7 +32,7 @@ export type Figure = {
   /** 0–1 per pixel: how squarely it faces the light. */
   light: Float32Array;
   glint: Uint8Array;
-  /** Each muscle's pixels, bottom row first, for filling from the bottom up. */
+  /** Each muscle's pixels. */
   fill: Map<MuscleGroup, number[]>;
 };
 
@@ -49,24 +47,33 @@ export function muscleOf(part: string): MuscleGroup | null {
 }
 
 function rasterise(view: View): (Cell | null)[] {
-  const sil = expand(silhouette(view));
-  const det = expand(DETAIL[view]);
   const cells: (Cell | null)[] = new Array(GRID_W * GRID_H).fill(null);
   // The left half is sampled and the right copied from it, so the two sides
-  // match exactly even where a pixel centre lands on a shape's edge.
+  // match exactly even where a pixel centre lands on a shape's edge. Each
+  // shape visits only the pixels in its own box: this runs on the phone.
   const half = GRID_W / 2;
+  const stamp = (shapes: Shape[], onlyOnBody: boolean) => {
+    for (const s of expand(shapes)) {
+      if (s.side === 'R') continue;
+      const cell: Cell = { key: s.part + s.side, part: s.part, muscle: muscleOf(s.part) };
+      const [x1, y1, x2, y2] = bounds(s);
+      const toCol = (x: number) => (x * GRID_W) / CANVAS_W;
+      const toRow = (y: number) => (y * GRID_H) / CANVAS_H;
+      for (let y = Math.max(0, Math.floor(toRow(y1))); y < Math.min(GRID_H, Math.ceil(toRow(y2))); y++) {
+        for (let x = Math.max(0, Math.floor(toCol(x1))); x < Math.min(half, Math.ceil(toCol(x2))); x++) {
+          const i = y * GRID_W + x;
+          if (onlyOnBody && !cells[i]) continue;
+          if (contains(s, ((x + 0.5) * CANVAS_W) / GRID_W, ((y + 0.5) * CANVAS_H) / GRID_H)) cells[i] = cell;
+        }
+      }
+    }
+  };
+  stamp(silhouette(view), false);
+  stamp(DETAIL[view], true);
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < half; x++) {
-      const px = ((x + 0.5) * CANVAS_W) / GRID_W;
-      const py = ((y + 0.5) * CANVAS_H) / GRID_H;
-      let hit: (typeof sil)[number] | null = null;
-      for (const s of sil) if (contains(s, px, py)) hit = s;
-      if (!hit) continue;
-      for (const s of det) if (contains(s, px, py)) hit = s;
-      const muscle = muscleOf(hit.part);
-      cells[y * GRID_W + x] = { key: hit.part + hit.side, part: hit.part, muscle };
-      const other = hit.side === 'L' ? 'R' : hit.side === 'R' ? 'L' : '';
-      cells[y * GRID_W + GRID_W - 1 - x] = { key: hit.part + other, part: hit.part, muscle };
+      const c = cells[y * GRID_W + x];
+      if (c) cells[y * GRID_W + GRID_W - 1 - x] = c.key.endsWith('L') ? { ...c, key: c.part + 'R' } : c;
     }
   }
   return cells;
@@ -120,15 +127,16 @@ function build(view: View): Figure {
   const at = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < GRID_W && y < GRID_H ? cells[y * GRID_W + x] : null;
 
-  // A seam is the pixel on the left or top of a border between two pieces,
-  // at least one of them muscle.
+  // A seam is the pixel on the left or top of a border between two pieces, at
+  // least one of them muscle or a named part of the hand.
+  const drawn = (c: Cell) => !!c.muscle || c.part.includes(':');
   const seam = new Uint8Array(GRID_W * GRID_H);
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < GRID_W; x++) {
       const c = at(x, y);
       if (!c) continue;
       for (const n of [at(x + 1, y), at(x, y + 1)]) {
-        if (n && n.key !== c.key && (c.muscle || n.muscle)) seam[y * GRID_W + x] = 1;
+        if (n && n.key !== c.key && (drawn(c) || drawn(n))) seam[y * GRID_W + x] = 1;
       }
     }
   }
@@ -181,7 +189,6 @@ function build(view: View): Figure {
   });
   for (const i of best.values()) if (light[i] > 0.9) glint[i] = 1;
 
-  // Bottom row first; within a row, outside in, so left and right fill together.
   const fill = new Map<MuscleGroup, number[]>();
   cells.forEach((c, i) => {
     if (!c?.muscle || seam[i]) return;
@@ -189,10 +196,6 @@ function build(view: View): Figure {
     list.push(i);
     fill.set(c.muscle, list);
   });
-  const mid = (i: number) => Math.min(i % GRID_W, GRID_W - 1 - (i % GRID_W));
-  for (const list of fill.values()) {
-    list.sort((a, b) => Math.floor(b / GRID_W) - Math.floor(a / GRID_W) || mid(a) - mid(b) || a - b);
-  }
 
   return { view, cells, seam, light, glint, fill };
 }
@@ -208,15 +211,13 @@ export function figure(view: View): Figure {
   return f;
 }
 
-/** Which pixels of each muscle are lit for this tally. */
+/** The load colour of every pixel of every trained muscle. A muscle is coloured whole. */
 function litPixels(fig: Figure, tally: Partial<MuscleTally>): Map<number, Paint> {
   const lit = new Map<number, Paint>();
   for (const [m, pixels] of fig.fill) {
-    const sets = tally[m] ?? 0;
-    const level = loadLevel(sets);
+    const level = loadLevel(tally[m] ?? 0);
     if (level === 'none') continue;
-    const n = Math.ceil(Math.min(1, sets / FULL_SETS) * pixels.length);
-    for (let k = 0; k < n; k++) lit.set(pixels[k], level);
+    for (const i of pixels) lit.set(i, level);
   }
   return lit;
 }
@@ -237,6 +238,44 @@ export type PaintOptions = {
   eyes?: Eyes;
 };
 
+/**
+ * The face, left half first: every mark is set on both sides of the centre
+ * line. Greys only. Rows and columns are grid pixels, so this moves with
+ * GRID_W and the head in shapes.ts.
+ */
+function face(set: (x: number, y: number, c: string) => void, eyes: Eyes) {
+  const both = (x: number, y: number, c: string) => {
+    set(x, y, c);
+    set(GRID_W - 1 - x, y, c);
+  };
+  const row = (x1: number, x2: number, y: number, c: string) => {
+    for (let x = x1; x <= x2; x++) both(x, y, c);
+  };
+  // Brow, then the socket shadow under it.
+  row(55, 60, 18, FACE.brow);
+  both(54, 19, FACE.brow);
+  row(56, 60, 19, FACE.shade);
+  if (eyes === 'closed') {
+    row(56, 59, 21, FACE.brow);
+  } else {
+    row(56, 59, 20, FACE.brow);
+    row(56, 59, 21, FACE.white);
+    row(57, 58, 22, FACE.white);
+    const dx = eyes === 'left' ? -1 : eyes === 'right' ? 1 : 0;
+    for (const y of [21, 22]) {
+      // Both pupils move the same way, so they are not mirrored.
+      for (const x of [57, 58, GRID_W - 1 - 58, GRID_W - 1 - 57]) set(x + dx, y, FACE.pupil);
+    }
+  }
+  // Nose: the shadow side only, because the light comes from the left.
+  for (let y = 21; y <= 25; y++) set(65, y, FACE.shade);
+  row(62, 63, 26, FACE.shade);
+  // Mouth, lower lip, and the hollow of the cheek.
+  row(60, 63, 30, FACE.brow);
+  row(62, 63, 32, FACE.shade);
+  for (let y = 25; y <= 29; y++) set(GRID_W - 1 - 53, y, FACE.shade);
+}
+
 export function paint(view: View, tally: Partial<MuscleTally>, options: PaintOptions = {}): (string | null)[] {
   const fig = figure(view);
   const lit = litPixels(fig, tally);
@@ -254,7 +293,7 @@ export function paint(view: View, tally: Partial<MuscleTally>, options: PaintOpt
     x >= 0 && y >= 0 && x < GRID_W && y < GRID_H ? fig.cells[y * GRID_W + x] : null;
   const paintOf = (i: number): Paint => {
     const c = fig.cells[i]!;
-    if (!c.muscle) return c.part as Paint;
+    if (!c.muscle) return c.part.split(':')[0] as Paint;
     return lit.get(i) ?? 'muscle';
   };
 
@@ -305,26 +344,7 @@ export function paint(view: View, tally: Partial<MuscleTally>, options: PaintOpt
     }
   }
 
-  if (view === 'front') {
-    const u = GRID_W / CANVAS_W;
-    const eye = Math.round((11 * GRID_H) / CANVAS_H);
-    const l = Math.round(29 * u);
-    const r = GRID_W - 1 - l;
-    const look = options.eyes ?? 'ahead';
-    if (look === 'closed') {
-      for (const x of [l - 1, l, r, r + 1]) set(x, eye, '#454545');
-    } else {
-      const dx = look === 'left' ? -1 : look === 'right' ? 1 : 0;
-      set(l + dx, eye, '#111111');
-      set(r + dx, eye, '#111111');
-    }
-    for (let k = 0; k < Math.max(2, Math.round(2 * u)); k++) {
-      set(l - k, eye - 1, '#2a2a2a');
-      set(r + k, eye - 1, '#2a2a2a');
-    }
-    const mouth = Math.round((15 * GRID_H) / CANVAS_H);
-    for (let x = Math.round(GRID_W / 2 - 2 * u); x < Math.round(GRID_W / 2 + 2 * u); x++) set(x, mouth, '#3a3a3a');
-  }
+  if (view === 'front') face(set, options.eyes ?? 'ahead');
   return out;
 }
 
@@ -352,10 +372,29 @@ export function toPaths(pixels: (string | null)[]): { colour: string; d: string 
   return [...by].map(([colour, parts]) => ({ colour, d: parts.join('') }));
 }
 
-/** The muscle group at a pixel of the painted image, for taps. */
+/** How far, in figure pixels, a tap may miss a muscle and still find it. */
+const TAP_SLOP = 5;
+
+/**
+ * The muscle group at a pixel of the painted image, for taps. A tap on a seam,
+ * a joint or just outside the body picks the nearest muscle, because the thin
+ * ones (neck, outer hip, inner thigh) are narrower than a fingertip.
+ */
 export function muscleAt(view: View, imageX: number, imageY: number): MuscleGroup | null {
   const x = Math.floor(imageX) - 1;
   const y = Math.floor(imageY) - 1;
-  if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) return null;
-  return figure(view).cells[y * GRID_W + x]?.muscle ?? null;
+  const { cells } = figure(view);
+  let found: MuscleGroup | null = null;
+  let nearest = TAP_SLOP * TAP_SLOP + 1;
+  for (let dy = -TAP_SLOP; dy <= TAP_SLOP; dy++) {
+    for (let dx = -TAP_SLOP; dx <= TAP_SLOP; dx++) {
+      const d = dx * dx + dy * dy;
+      if (d >= nearest || x + dx < 0 || y + dy < 0 || x + dx >= GRID_W || y + dy >= GRID_H) continue;
+      const m = cells[(y + dy) * GRID_W + x + dx]?.muscle;
+      if (!m) continue;
+      found = m;
+      nearest = d;
+    }
+  }
+  return found;
 }

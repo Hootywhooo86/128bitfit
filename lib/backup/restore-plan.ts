@@ -1,5 +1,5 @@
 /**
- * Reading a 128BIT FIT export or backup file back into rows the database can
+ * Reading a FitPix export or backup file back into rows the database can
  * take.
  *
  * Pure — text in, rows out — so every rule here is tested without a phone.
@@ -209,15 +209,15 @@ export function planRestore(text: string, documentDir: string): RestorePlan {
   try {
     env = JSON.parse(text) as Row;
   } catch {
-    throw new RestoreError('That file is not a 128BIT FIT backup — it could not be read as JSON.');
+    throw new RestoreError('That file is not a FitPix backup — it could not be read as JSON.');
   }
   if (!env || typeof env !== 'object' || env.format !== '128bitfit-export') {
-    throw new RestoreError('That file is not a 128BIT FIT backup. Choose the .json file the app exported.');
+    throw new RestoreError('That file is not a FitPix backup. Choose the .json file the app exported.');
   }
   const version = num(env.formatVersion) ?? 0;
   if (version < 1 || version > 3) {
     throw new RestoreError(
-      'That backup was made by a newer version of 128BIT FIT. Update the app, then restore it.'
+      'That backup was made by a newer version of FitPix. Update the app, then restore it.'
     );
   }
   const tables = (env.tables ?? {}) as Record<string, unknown>;

@@ -47,7 +47,7 @@ export default function AboutScreen() {
   return (
     <Screen section="About" back>
       <Text style={s.lead}>
-        128BIT FIT is free, and the numbers in it come from open data. These are the sources and the terms they’re shared
+        FitPix is free, and the numbers in it come from open data. These are the sources and the terms they’re shared
         under.
       </Text>
       <Label>DATA</Label>

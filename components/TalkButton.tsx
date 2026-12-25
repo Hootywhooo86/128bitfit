@@ -19,7 +19,7 @@ function explain(code: ExpoSpeechRecognitionErrorCode): string | null {
     case 'aborted':
       return null;
     case 'not-allowed':
-      return 'The microphone is off for 128BIT FIT. Turn it on in your phone’s settings, or type it below.';
+      return 'The microphone is off for FitPix. Turn it on in your phone’s settings, or type it below.';
     case 'no-speech':
     case 'speech-timeout':
       return 'I did not hear anything. Tap to try again, or type it below.';

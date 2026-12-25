@@ -17,7 +17,8 @@ import { getDefaultRestSeconds } from '../rest-settings';
 import { resolveSetSeed, type LastPerformance } from '@/lib/set-prefill';
 import { suggestNext, type Suggestion } from '@/lib/progression';
 import { repeatPlan } from '@/lib/repeat-workout';
-import { trackFor } from '@/lib/track-mode';
+import { loadDistance, trackFor } from '@/lib/track-mode';
+import type { WeightUnit } from '@/db/settings-queries';
 import { getTrackPrefs } from '../track-prefs';
 import { mirrorWorkout, mirrorWorkoutRemoved } from '@/lib/health/mirror';
 import {
@@ -64,7 +65,13 @@ export type WorkoutSummary = {
   totalSets: number;
   completedSets: number;
   durationMs: number;
-  exercises: { name: string; setCount: number }[];
+  exercises: {
+    name: string;
+    setCount: number;
+    /** Weight x metres for a carry or sled, in `unit`; null for anything else. */
+    loadDistance: number | null;
+    unit: WeightUnit;
+  }[];
 };
 
 export async function getInProgressSession(): Promise<WorkoutSession | null> {
@@ -483,7 +490,8 @@ export async function getWorkoutSummary(sessionId: string): Promise<WorkoutSumma
     totalSets += ex.sets.length;
     const done = ex.sets.filter((s) => s.completed).length;
     completedSets += done;
-    return { name: ex.exerciseName, setCount: done || ex.sets.length };
+    const unit: WeightUnit = ex.sets.some((s) => s.weightUnit === 'kg') ? 'kg' : 'lb';
+    return { name: ex.exerciseName, setCount: done || ex.sets.length, loadDistance: loadDistance(ex.sets, unit), unit };
   });
   return {
     session,

@@ -141,7 +141,7 @@ export default function RemindersScreen() {
           />
           <Text style={s.t}>
             {tested
-              ? 'Coming in 5 seconds. Lock your phone now: most watches stay quiet while you are using the phone. Nothing on your wrist? Turn on 128BIT FIT under notifications in your watch’s phone app.'
+              ? 'Coming in 5 seconds. Lock your phone now: most watches stay quiet while you are using the phone. Nothing on your wrist? Turn on FitPix under notifications in your watch’s phone app.'
               : 'Sends one in 5 seconds, so you can check it reaches your watch.'}
           </Text>
         </Card>

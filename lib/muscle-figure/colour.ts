@@ -21,7 +21,9 @@ const GREYS = {
   skin: '#6a6a6a',
   head: '#6a6a6a',
   hair: '#1f1f1f',
-  shorts: '#1b1b1b',
+  shorts: '#242424',
+  shoe: '#34343a',
+  sole: '#b4b4b8',
 } as const;
 
 export type Paint = keyof typeof GREYS | Exclude<LoadLevel, 'none'>;
@@ -85,3 +87,5 @@ export const FLOOR = '#0b0b0b';
 /** A glint on grey muscle is a lighter grey; on a heat colour it is white. */
 export const GLINT_GREY = '#6b6b6b';
 export const GLINT = '#ffffff';
+/** Marks on the face, over the head ramp. */
+export const FACE = { brow: '#262626', shade: '#4a4a4a', white: '#d8d8d8', pupil: '#101010' } as const;

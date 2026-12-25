@@ -11,7 +11,7 @@ import { colors, fonts, pixel } from '@/lib/theme';
 /**
  * The app's top bar, from prototype/app-shell.html `.bar`.
  *
- * Always "128BIT FIT" with the section name beneath it in pixel type, never the
+ * Always "FITPIX" with the section name beneath it in pixel type, never the
  * route's name — the prototype's identity is the brand sitting above every
  * screen, and a stock navigation header reading "Fuel" is what made the ported
  * app stop looking like the prototype.
@@ -51,7 +51,7 @@ export function TopBar({
             lo={pixel.bevelLo}
           />
           <Image source={require('@/assets/brand/logo-topbar.png')} style={s.logo} />
-          <Text style={s.ttl}>128BIT FIT</Text>
+          <Text style={s.ttl}>FITPIX</Text>
         </View>
         <Text style={s.sub}>{section.toUpperCase()}</Text>
       </View>
@@ -127,7 +127,7 @@ const s = StyleSheet.create({
     height: 1,
     backgroundColor: pixel.bevelHi,
   },
-  logo: { width: 16, height: 16 },
+  logo: { width: 20, height: 20 },
   ttl: { fontFamily: fonts.pixel, fontSize: 12.5, letterSpacing: 1, color: colors.text },
   sub: {
     fontFamily: fonts.pixel,

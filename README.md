@@ -1,4 +1,4 @@
-# 128BIT FIT
+# FitPix
 
 Offline-first fitness + nutrition (Expo / React Native). Exercise & food databases live in SQLite after a one-time import from bundled JSON.
 
