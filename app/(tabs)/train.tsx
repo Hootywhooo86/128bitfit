@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Label, MenuRow, Screen, SessionCard } from '@/components/ui';
+import { Label, MenuRow, Note, Screen, SessionCard } from '@/components/ui';
 import { useDb } from '@/db/DatabaseProvider';
 import { listActiveInjuries } from '@/db/injury-queries';
 import { getWeekPlan } from '@/db/schedule-settings';
@@ -37,6 +37,7 @@ export default function TrainScreen() {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [inProgress, setInProgress] = useState<WorkoutSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [activeInjuries, setActiveInjuries] = useState(0);
   const [hasPass, setHasPass] = useState(false);
@@ -46,6 +47,7 @@ export default function TrainScreen() {
     if (!ready) return;
     setLoading(true);
     try {
+      setError(null);
       await ensureStarterRoutines();
       const [r, session, exCount, week, hurts, pass, prog] = await Promise.all([
         listRoutines(),
@@ -63,6 +65,8 @@ export default function TrainScreen() {
       setPlan(week);
       setActiveInjuries(hurts.length);
       setHasPass(gymPassSaved(pass));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
@@ -76,14 +80,18 @@ export default function TrainScreen() {
 
   const onDiscard = () => {
     if (!inProgress) return;
-    Alert.alert('Discard workout?', 'Sets already logged will be kept but marked discarded.', [
+    Alert.alert('Discard workout?', 'It stays in your history, marked discarded.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Discard',
         style: 'destructive',
         onPress: async () => {
-          await discardSession(inProgress.id);
-          setInProgress(null);
+          try {
+            await discardSession(inProgress.id);
+            setInProgress(null);
+          } catch (e) {
+            Alert.alert('Not discarded', e instanceof Error ? e.message : String(e));
+          }
         },
       },
     ]);
@@ -99,6 +107,15 @@ export default function TrainScreen() {
     );
   }
 
+
+  // An unread log must not pass for an empty one.
+  if (error) {
+    return (
+      <Screen section="Train" onRefresh={() => void refresh()}>
+        <Note>Could not read your training: {error}. Pull down to try again.</Note>
+      </Screen>
+    );
+  }
 
   const routineIds = new Set(routines.map((r) => r.id));
   const todays = plan ? planFor(plan, new Date(), routineIds) : null;
@@ -145,7 +162,7 @@ export default function TrainScreen() {
       {!inProgress && todaysRoutine ? <LighterNudge routineId={todaysRoutine.id} /> : null}
 
       {inProgress ? (
-        <MenuRow icon="✕" name="Discard session" sub="Nothing logged is kept" onPress={onDiscard} />
+        <MenuRow icon="✕" name="Discard session" sub="It stays in your history, marked discarded" onPress={onDiscard} />
       ) : todaysRoutine ? (
         <MenuRow icon="▸" name="Pick something else" onPress={() => router.push('/train/start')} />
       ) : null}

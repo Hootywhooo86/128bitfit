@@ -92,6 +92,15 @@ look up the product. Nothing else is sent — no identifiers, no other logs. The
 result is cached on your device. Product data is © Open Food Facts
 contributors, licensed ODbL.
 
+**Saying what you ate.** The microphone is used only while the SAY IT button is
+listening. Your phone's own speech service (usually Google's on Android,
+Apple's on iOS) turns it into text, and may process the audio on its servers
+under its own privacy policy. The app never records or stores the audio. The
+text then goes to your AI provider, like a meal you typed.
+
+**Snap now, sort later.** The photo stays on this phone until you tap it to sort
+it. Then it goes to your AI provider, and it is deleted once you save the food.
+
 **2. The AI Coach (only if you set it up).** The Coach is bring-your-own-key and
 off until you add one. When you ask a question, the app sends a short summary of
 your recent training and nutrition, plus your question, **directly to the

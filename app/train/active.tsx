@@ -12,6 +12,7 @@ import {
 } from 'react';
 import {
   Alert,
+  Keyboard,
   Pressable,
   ScrollView,
   Text,
@@ -21,6 +22,7 @@ import { PixelTrophy } from '@/components/PixelTrophy';
 import { Bounce } from '@/components/fx/Bounce';
 import { PixelConfetti } from '@/components/fx/PixelConfetti';
 import { useAccent } from '@/lib/accent';
+import { PixelButton } from '@/components/ui';
 import { RestTimerBar } from '@/components/RestTimerBar';
 import {
   addSet,
@@ -40,7 +42,8 @@ import {
 } from '@/db/workout-queries';
 import type { WorkoutSet } from '@/db/schema';
 import { loadSessionSets } from '@/db/workout/live-sets';
-import { withSets } from '@/lib/live-workout';
+import { withPatchedSets, withSets } from '@/lib/live-workout';
+import { carryDown, describeNext, finishNote, nextSetToLog } from '@/lib/next-set';
 import { haptic } from '@/lib/haptics';
 import { loadFxPrefs } from '@/lib/fx-prefs';
 import { getAppSettings, type WeightUnit } from '@/db/settings-queries';
@@ -50,7 +53,7 @@ import { shouldKeepAwake } from '@/lib/session-awake';
 import { useSessionAwake } from '@/lib/use-session-awake';
 import { colors } from '@/lib/theme';
 import { sessionStats } from '@/lib/session-stats';
-import type { SetValues } from '@/components/workout/types';
+import type { SetPatch, SetValues } from '@/components/workout/types';
 import { activeWorkoutStyles as styles } from '@/components/workout/active-styles';
 import { Elapsed } from '@/components/workout/Elapsed';
 import { ExerciseCard } from '@/components/workout/ExerciseCard';
@@ -60,12 +63,33 @@ import { PixelSpinner } from '@/components/fx/PixelSpinner';
 /** A crash here shows a screen with Try again, instead of closing the app. */
 export { ErrorScreen as ErrorBoundary } from '@/components/ErrorScreen';
 
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const subs = [
+      Keyboard.addListener('keyboardDidShow', () => setUp(true)),
+      Keyboard.addListener('keyboardDidHide', () => {
+        // Android can hide the keyboard and leave the box focused, its number
+        // unsaved. Ending the edit saves it, a beat before the button returns.
+        Keyboard.dismiss();
+        setTimeout(() => setUp(false), 150);
+      }),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return up;
+}
+
 export default function ActiveWorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const timer = useRestTimer();
   const [workout, setWorkout] = useState<ActiveWorkout | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const typing = useKeyboardUp();
+  /** The big LOG button rests for a beat after a tap, so a double tap logs one set. */
+  const [logging, setLogging] = useState(false);
   const [keepAwake, setKeepAwake] = useState(false);
   const [units, setUnits] = useState<WeightUnit>('lb');
   const [currentExerciseId, setCurrentExerciseId] = useState<string | null>(null);
@@ -114,7 +138,10 @@ export default function ActiveWorkoutScreen() {
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
-      refresh().finally(() => setLoading(false));
+      setLoadError(null);
+      refresh()
+        .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)))
+        .finally(() => setLoading(false));
     }, [refresh])
   );
 
@@ -131,13 +158,35 @@ export default function ActiveWorkoutScreen() {
   }, [sessionId]);
 
 
+  /**
+   * Writes a set's numbers, and gives the sets after it the same ones where
+   * they were only copies: change 135 to 145 once and the rest follow. Sets
+   * you planned differently, warm-ups and drop sets stay put (lib/next-set).
+   * On screen at once, without a reload.
+   */
+  const saveSet = async (se: SessionExerciseWithMeta, setId: string, patch: SetPatch) => {
+    const patches = new Map<string, SetPatch>([[setId, patch], ...carryDown(se.sets, setId, patch)]);
+    // Numbers show at once; a tick only shows once it is saved and read back.
+    const shown = new Map(patches);
+    const { completed: _tick, ...numbers } = patch;
+    shown.set(setId, numbers);
+    setWorkout((w) => (w ? withPatchedSets(w, shown) : w));
+    try {
+      await Promise.all([...patches].map(([id, p]) => updateSet(id, p)));
+    } catch (e) {
+      // Put back what is really stored, then let the caller say so.
+      await refreshSets().catch(() => undefined);
+      throw e;
+    }
+  };
+
   const onMarkComplete = async (
     se: SessionExerciseWithMeta,
     set: WorkoutSet,
     values: SetValues
   ) => {
     // One write: the tick, the numbers, and the unit they were typed in.
-    await updateSet(set.id, {
+    await saveSet(se, set.id, {
       completed: true,
       reps: values.reps,
       weight: values.weight,
@@ -147,12 +196,12 @@ export default function ActiveWorkoutScreen() {
     haptic('set');
     // A superset rests only after its last exercise; before that, go
     // straight on to the partner.
-    const next = workout ? afterSupersetTick(workout.exercises, se.id) : { rest: true, nextCurrentId: se.id };
-    if (next.rest) {
+    const after = workout ? afterSupersetTick(workout.exercises, se.id) : { rest: true, nextCurrentId: se.id };
+    if (after.rest) {
       const rest = se.restSeconds ?? DEFAULT_REST_SECONDS;
       timer.start(rest, se.id, sessionId);
     }
-    if (next.nextCurrentId !== se.id) setCurrentExerciseId(next.nextCurrentId);
+    if (after.nextCurrentId !== se.id) setCurrentExerciseId(after.nextCurrentId);
     await refreshSets();
     // After the tick has saved and the rest has started, so it never costs
     // the three seconds. A failed check just means no trophy this time.
@@ -171,13 +220,18 @@ export default function ActiveWorkoutScreen() {
   const supersetTags = supersetLabels(workout?.exercises ?? []);
 
   const onFinish = () => {
-    Alert.alert('Finish workout?', 'Mark this session as completed.', [
+    Alert.alert('Finish workout?', finishNote(workout?.exercises.flatMap((ex) => ex.sets) ?? []), [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Finish',
         onPress: async () => {
+          try {
+            await completeSession(sessionId);
+          } catch (e) {
+            Alert.alert('Not finished yet', e instanceof Error ? e.message : String(e));
+            return;
+          }
           timer.skip();
-          await completeSession(sessionId);
           router.replace(`/train/summary?id=${encodeURIComponent(sessionId)}&fresh=1`);
         },
       },
@@ -185,14 +239,19 @@ export default function ActiveWorkoutScreen() {
   };
 
   const onDiscard = () => {
-    Alert.alert('Discard workout?', 'Session will be marked discarded.', [
+    Alert.alert('Discard workout?', 'It stays in your history, marked discarded.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Discard',
         style: 'destructive',
         onPress: async () => {
+          try {
+            await discardSession(sessionId);
+          } catch (e) {
+            Alert.alert('Not discarded', e instanceof Error ? e.message : String(e));
+            return;
+          }
           timer.skip();
-          await discardSession(sessionId);
           router.replace('/(tabs)/train');
         },
       },
@@ -219,6 +278,27 @@ export default function ActiveWorkoutScreen() {
     );
   }
 
+  // "No active workout" would be a lie: it is there, it could not be read.
+  if (loadError && !workout) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>Could not open your workout: {loadError}. Your sets are still saved.</Text>
+        <Pressable
+          style={styles.secondaryBtn}
+          onPress={() => {
+            setLoadError(null);
+            setLoading(true);
+            refresh()
+              .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)))
+              .finally(() => setLoading(false));
+          }}
+        >
+          <Text style={styles.secondaryBtnText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   if (!workout || workout.session.status !== 'in_progress') {
     return (
       <View style={styles.center}>
@@ -232,6 +312,19 @@ export default function ActiveWorkoutScreen() {
 
   const allSets = workout.exercises.flatMap((ex) => ex.sets);
   const stats = sessionStats(allSets);
+  // Hidden while the keyboard is up: a number half typed is not saved yet, and
+  // the button would log the old one.
+  const next = typing ? null : nextSetToLog(workout.exercises, currentExerciseId);
+  const logNext = () => {
+    if (!next || logging) return;
+    setLogging(true);
+    setTimeout(() => setLogging(false), 1200);
+    void onMarkComplete(next.exercise, next.set, {
+      weight: next.set.weight,
+      reps: next.set.reps,
+      distanceM: next.set.distanceM,
+    }).catch((e) => Alert.alert('That set did not save', e instanceof Error ? e.message : String(e)));
+  };
 
   return (
     <>
@@ -385,7 +478,7 @@ export default function ActiveWorkoutScreen() {
                 onSave={(setId, patch) => {
                   // Written straight through without a reload, so stepping a
                   // weight never waits on the whole workout being re-read.
-                  void updateSet(setId, patch).catch((e) =>
+                  void saveSet(se, setId, patch).catch((e) =>
                     Alert.alert('That did not save', e instanceof Error ? e.message : String(e))
                   );
                 }}
@@ -394,6 +487,17 @@ export default function ActiveWorkoutScreen() {
           )}
         </ScrollView>
 
+        {next ? (
+          <View style={styles.nextBar}>
+            <PixelButton
+              label={logging ? 'LOGGED' : `LOG  ${describeNext(next.set, units)}`}
+              onPress={logNext}
+            />
+            <Text style={styles.nextText} numberOfLines={1}>
+              {next.exercise.exerciseName} · set {next.number} of {next.exercise.sets.length}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.footer}>
           <Pressable
             style={styles.addBtn}

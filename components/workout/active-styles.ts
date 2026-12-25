@@ -407,6 +407,8 @@ export const activeWorkoutStyles = themedStyles(() => StyleSheet.create({
     fontWeight: '600',
     color: colors.text,
   },
+  nextBar: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  nextText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
   footer: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,

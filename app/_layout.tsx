@@ -6,6 +6,7 @@ import { DarkTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
+import { NudgeResponder } from '@/components/NudgeResponder';
 import { OnboardingGate } from '@/components/OnboardingGate';
 // Registers the background GPS task; it has to exist before any fix arrives.
 import '@/lib/cardio-tracker';
@@ -56,6 +57,7 @@ export default function RootLayout() {
     <ThemeProvider value={navTheme}>
       <DatabaseProvider>
         <RestTimerProvider>
+          <NudgeResponder />
           <OnboardingGate>
           <StatusBar style="light" />
           <Stack
