@@ -8,6 +8,8 @@
  * Pure: takes the session's sets, returns what to show.
  */
 
+import { loadDistance } from './track-mode';
+
 export type StatSet = {
   completed: boolean;
   reps: number | null;
@@ -15,6 +17,7 @@ export type StatSet = {
   isWarmup: boolean;
   /** Set for a weight x distance set; those are left out of volume. */
   distanceM?: number | null;
+  weightUnit?: string | null;
 };
 
 export type SessionStats = {
@@ -28,6 +31,8 @@ export type SessionStats = {
    * number just cannot see it, and the UI should not imply an easy session.
    */
   volumePartial: boolean;
+  /** Weight x metres over completed carry and sled sets; null when there are none. */
+  loadDistance: number | null;
 };
 
 /**
@@ -39,7 +44,7 @@ export type SessionStats = {
  * every lifting log is working volume, and the user's own import carries 76
  * warm-up sets that would otherwise pad it.
  */
-export function sessionStats(sets: readonly StatSet[]): SessionStats {
+export function sessionStats(sets: readonly StatSet[], unit?: 'lb' | 'kg'): SessionStats {
   let setsDone = 0;
   let volume = 0;
   let volumePartial = false;
@@ -50,7 +55,7 @@ export function sessionStats(sets: readonly StatSet[]): SessionStats {
     if (s.isWarmup) continue;
 
     // A carry or sled set is load x distance, not load x reps: it has its own
-    // figure on its card and is not part of this one.
+    // figure (loadDistance) and is not part of this one.
     if (s.distanceM != null) continue;
     const reps = typeof s.reps === 'number' && Number.isFinite(s.reps) ? s.reps : null;
     const weight = typeof s.weight === 'number' && Number.isFinite(s.weight) ? s.weight : null;
@@ -66,6 +71,7 @@ export function sessionStats(sets: readonly StatSet[]): SessionStats {
     setsTotal: sets.length,
     volume: Math.round(volume),
     volumePartial,
+    loadDistance: loadDistance(sets.map((s) => ({ ...s, distanceM: s.distanceM ?? null })), unit),
   };
 }
 

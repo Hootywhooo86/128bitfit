@@ -193,7 +193,7 @@ export default function RecordCardioScreen() {
       const openIt = await new Promise<boolean>((resolve) =>
         Alert.alert(
           'Keep recording with the screen off',
-          'Recording carries on with the phone locked — in a pocket or a backpack. Some phones stop apps in the background to save battery, though. To be sure, open App info → Battery and choose "Unrestricted" for 128BIT FIT.',
+          'Recording carries on with the phone locked — in a pocket or a backpack. Some phones stop apps in the background to save battery, though. To be sure, open App info → Battery and choose "Unrestricted" for FitPix.',
           [
             { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
             { text: 'Open App info', onPress: () => resolve(true) },

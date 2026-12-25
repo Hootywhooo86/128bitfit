@@ -1,7 +1,7 @@
 # 128bit family feed — what FIT sends
 
 The 128bit family account is one sign-in shared by 128bitPlay, 128bit Tracker and
-128BIT FIT, on the family Supabase project. Tracker's timeline reads the family
+FitPix, on the family Supabase project. Tracker's timeline reads the family
 feed; its `docs/EVENTS.md` is the shared contract. Change them together.
 
 ## Signing in

@@ -35,7 +35,7 @@ export function errorReport(input: ErrorReportInput): string {
       ? error.stack.split('\n').slice(0, MAX_STACK_LINES).join('\n')
       : null;
   return [
-    '128BIT FIT error report',
+    'FitPix error report',
     `Build: ${input.build ?? 'development build'} (${input.platform})`,
     `When: ${input.at.toISOString()}`,
     `Screen: ${input.where ?? 'unknown'}`,

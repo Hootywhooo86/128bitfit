@@ -13,7 +13,7 @@ export type RecapInput = {
   /** Completed strength sessions, by start time. */
   workouts: number[];
   /** Completed working sets. */
-  sets: { at: number; reps: number | null; weight: number | null; unit: string | null }[];
+  sets: { at: number; reps: number | null; weight: number | null; unit: string | null; distanceM?: number | null }[];
   /** Finished cardio sessions. */
   cardio: { at: number; distanceM: number | null }[];
   /** Food logged, one entry per log. */
@@ -26,6 +26,8 @@ export type WeekTotals = {
   workouts: number;
   /** In the user's weight unit; null when no weighted set was done. */
   volume: number | null;
+  /** Weight x metres over carries and sleds, in the user's unit; null when none were done. */
+  loadDistance: number | null;
   cardioSessions: number;
   cardioM: number;
   /** Days with any food logged. */
@@ -57,13 +59,20 @@ function totals(input: RecapInput, from: number, to: number): WeekTotals {
   const inWeek = (t: number) => t >= from && t < to;
   let volume = 0;
   let weighted = false;
+  let moved = 0;
+  let carried = false;
   for (const s of input.sets) {
-    if (!inWeek(s.at) || s.weight == null || s.weight <= 0 || s.reps == null || s.reps <= 0) continue;
+    if (!inWeek(s.at) || s.weight == null || s.weight <= 0) continue;
     const unit = s.unit === 'kg' ? 'kg' : 'lb';
     const w =
       unit === input.weightUnit ? s.weight : unit === 'kg' ? s.weight * LB_PER_KG : s.weight / LB_PER_KG;
-    volume += w * s.reps;
-    weighted = true;
+    if (s.distanceM != null && s.distanceM > 0) {
+      moved += w * s.distanceM;
+      carried = true;
+    } else if (s.reps != null && s.reps > 0) {
+      volume += w * s.reps;
+      weighted = true;
+    }
   }
   const cardio = input.cardio.filter((c) => inWeek(c.at));
   const proteinByDay = new Map<string, number>();
@@ -76,6 +85,7 @@ function totals(input: RecapInput, from: number, to: number): WeekTotals {
   return {
     workouts: input.workouts.filter(inWeek).length,
     volume: weighted ? Math.round(volume) : null,
+    loadDistance: carried ? Math.round(moved) : null,
     cardioSessions: cardio.length,
     cardioM: cardio.reduce((m, c) => m + (c.distanceM ?? 0), 0),
     foodDays: proteinByDay.size,

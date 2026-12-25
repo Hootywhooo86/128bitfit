@@ -118,7 +118,7 @@ export default function GameScreen() {
         <Card>
           <View style={s.heroRow}>
             <View style={s.heroBox}>
-              <Hero look={look} px={4} />
+              <Hero look={look} px={2} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.title}>{title}</Text>

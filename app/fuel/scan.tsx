@@ -86,7 +86,7 @@ export default function ScanBarcodeScreen() {
         <View style={styles.permCard}>
           <Text style={styles.title}>Camera permission</Text>
           <Text style={styles.muted}>
-            128BIT FIT needs camera access to scan barcodes. You can also enter a barcode
+            FitPix needs camera access to scan barcodes. You can also enter a barcode
             manually below.
           </Text>
           <Pressable style={styles.primaryBtn} onPress={() => void requestPermission()}>

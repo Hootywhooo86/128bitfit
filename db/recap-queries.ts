@@ -21,6 +21,7 @@ export async function getWeeklyRecap(now: Date = new Date()): Promise<WeeklyReca
         reps: sets.reps,
         weight: sets.weight,
         unit: sets.weightUnit,
+        distanceM: sets.distanceM,
       })
       .from(sets)
       .innerJoin(sessionExercises, eq(sets.sessionExerciseId, sessionExercises.id))
@@ -53,6 +54,7 @@ export async function getWeeklyRecap(now: Date = new Date()): Promise<WeeklyReca
       reps: s.reps,
       weight: s.weight,
       unit: s.unit,
+      distanceM: s.distanceM,
     })),
     cardio: cardio.map((c) => ({ at: c.startedAt, distanceM: c.distanceM })),
     food: food.map((f) => ({ at: new Date(f.loggedAt).getTime(), protein: f.protein })),

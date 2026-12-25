@@ -99,11 +99,11 @@ function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
 async function permission(ask: boolean): Promise<string | null> {
   const now = await Notifications.getPermissionsAsync();
   if (now.granted) return null;
-  if (!ask) return 'Notifications are off for 128BIT FIT.';
+  if (!ask) return 'Notifications are off for FitPix.';
   const asked = await Notifications.requestPermissionsAsync();
   return asked.granted
     ? null
-    : 'Notifications are off for 128BIT FIT, so nothing can pop up. Turn them on in your phone’s settings.';
+    : 'Notifications are off for FitPix, so nothing can pop up. Turn them on in your phone’s settings.';
 }
 
 async function cancelOfType(type: string): Promise<void> {

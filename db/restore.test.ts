@@ -207,7 +207,7 @@ describe('backup and restore', () => {
 describe('reading a backup file', () => {
   it('refuses anything that is not this app’s file', () => {
     expect(() => planRestore('not json', NEW_DIR)).toThrow(RestoreError);
-    expect(() => planRestore('{"format":"hevy"}', NEW_DIR)).toThrow(/not a 128BIT FIT backup/);
+    expect(() => planRestore('{"format":"hevy"}', NEW_DIR)).toThrow(/not a FitPix backup/);
     expect(() => planRestore('{"format":"128bitfit-export","formatVersion":9}', NEW_DIR)).toThrow(/newer version/);
   });
 

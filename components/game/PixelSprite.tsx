@@ -6,7 +6,7 @@ import type { Tone } from '@/lib/game/sprites';
 
 /**
  * Draws a pixel grid as plain squares, one View per horizontal run of the same
- * tone — a 16×24 sprite is about a hundred Views rather than four hundred.
+ * tone — a 32×48 hero is a few hundred Views rather than fifteen hundred.
  *
  * Squares, not SVG: react-native-svg anti-aliases rect edges and leaves
  * hairline seams between pixels. Whole points per pixel keep edges sharp.

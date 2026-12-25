@@ -29,6 +29,7 @@ describe('weekly recap', () => {
     expect(r.thisWeek).toEqual({
       workouts: 0,
       volume: null,
+      loadDistance: null,
       cardioSessions: 0,
       cardioM: 0,
       foodDays: 0,
@@ -43,6 +44,20 @@ describe('weekly recap', () => {
     );
     expect(r.thisWeek.workouts).toBe(2);
     expect(r.lastWeek?.workouts).toBe(1);
+  });
+
+  it('multiplies carries and sleds by their metres, apart from volume', () => {
+    const r = weeklyRecap(
+      base({
+        sets: [
+          { at: at(2026, 9, 29), reps: null, weight: 200, unit: 'lb', distanceM: 30 },
+          { at: at(2026, 9, 29), reps: null, weight: 50, unit: 'kg', distanceM: 20 },
+          { at: at(2026, 9, 29), reps: null, weight: null, unit: 'lb', distanceM: 40 },
+        ],
+      })
+    );
+    expect(r.thisWeek.loadDistance).toBe(Math.round(6000 + 50 * 2.2046226218 * 20));
+    expect(r.thisWeek.volume).toBeNull();
   });
 
   it('adds volume in the user unit, converting kg sets, skipping bodyweight', () => {

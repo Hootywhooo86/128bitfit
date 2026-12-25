@@ -1,6 +1,12 @@
-# 128BIT FIT — project brief
+# FitPix — project brief
 
 Read this first. It's the standing context for this repo.
+
+The app was called 128BIT FIT until alpha.64. Only the displayed name changed. These
+keep the old name on purpose, because installs, backups and updates depend on them: the
+repo, the package id, the `bitfit://` scheme, `128bitfit.db`, the `128bitfit-export`
+backup format and the APK file name. The "128bit family" account is a separate service
+and keeps its own name.
 
 ## What this is
 
@@ -152,6 +158,7 @@ Visual rules it establishes:
   becomes paid later. It applies to buttons, highlights, active tabs, progress fills and
   links — never to the heat scale or to over-target red.
 - Pixel font (Silkscreen) for section labels and headers only. Body text is Inter.
+- The muscle map figure is drawn on a 128×256 pixel grid (`lib/muscle-figure/`).
 - The character is a hand-authored 28×44 sprite grid rendered at 2×, not procedural shapes.
 
 ## Game layer

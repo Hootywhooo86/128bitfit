@@ -74,6 +74,26 @@ describe('muscle figure', () => {
     expect(muscleAt('front', (i % GRID_W) + 1.5, Math.floor(i / GRID_W) + 1.5)).toBe('chest');
     expect(muscleAt('front', 0, 0)).toBeNull();
   });
+
+  it('forgives a tap that lands just beside a muscle', () => {
+    const { cells } = figure('front');
+    const y = Math.floor(figure('front').fill.get('calves')![0] / GRID_W) - 20;
+    const edge = cells.findIndex((c, i) => i >= y * GRID_W && c?.muscle === 'calves');
+    expect(muscleAt('front', (edge % GRID_W) + 1 - 3, y + 1)).toBe('calves');
+    expect(muscleAt('front', (edge % GRID_W) + 1 - 9, y + 1)).toBeNull();
+  });
+
+  it('keeps each muscle where it belongs on the body', () => {
+    const rows = (view: 'front' | 'back', m: (typeof MUSCLE_GROUPS)[number]) => {
+      const list = figure(view).fill.get(m)!.map((i) => Math.floor(i / GRID_W));
+      return list.reduce((a, b) => a + b, 0) / list.length;
+    };
+    const down = (view: 'front' | 'back', order: (typeof MUSCLE_GROUPS)[number][]) =>
+      order.slice(1).forEach((m, k) => expect(rows(view, m), m).toBeGreaterThan(rows(view, order[k])));
+    down('front', ['neck', 'chest', 'biceps', 'forearms', 'quadriceps', 'calves']);
+    down('front', ['shoulders', 'biceps', 'abdominals', 'abductors', 'adductors']);
+    down('back', ['traps', 'middle back', 'lats', 'lower back', 'glutes', 'hamstrings', 'calves']);
+  });
 });
 
 describe('muscle figure animation frames', () => {

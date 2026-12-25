@@ -36,7 +36,7 @@ export function PixelMuscleMap({
 }) {
   const [picked, setPicked] = useState<MuscleGroup | null>(null);
   const ratio = PixelRatio.get();
-  const cell = Math.max(1, Math.floor((width * ratio) / IMAGE_W)) / ratio;
+  const cell = Math.max(1, Math.round((width * ratio) / IMAGE_W)) / ratio;
   const still = useReduceMotion();
   const { shown, flash } = useFillIn(tally, still);
   const worked = MUSCLE_GROUPS.filter((m) => tally[m] > 0);

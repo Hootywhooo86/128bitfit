@@ -19,6 +19,7 @@ import { useFrames, useReduceMotion } from '@/lib/motion';
 import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 import { GameNews } from '@/components/game/GameNews';
 import type { GameView } from '@/db/game-queries';
+import { formatLoadDistance } from '@/lib/track-mode';
 import { sessionXp } from '@/lib/game/xp';
 import { PixelReveal } from '@/components/fx/PixelReveal';
 import { XpGain } from '@/components/fx/XpGain';
@@ -167,7 +168,10 @@ export default function WorkoutSummaryScreen() {
         {summary.exercises.map((ex, i) => (
           <View key={`${ex.name}-${i}`} style={styles.row}>
             <Text style={styles.rowTitle}>{ex.name}</Text>
-            <Text style={styles.rowMeta}>{ex.setCount} sets</Text>
+            <Text style={styles.rowMeta}>
+              {ex.setCount} sets
+              {ex.loadDistance != null ? ` · ${formatLoadDistance(ex.loadDistance, ex.unit)}` : ''}
+            </Text>
           </View>
         ))}
 

@@ -332,9 +332,9 @@ export function ExerciseCard({
 
 /** "Load × distance 10,800 lb·m · last time 9,600 lb·m", or what is still needed. */
 function loadDistanceLine(se: SessionExerciseWithMeta, units: WeightUnit): string {
-  const today = loadDistance(se.sets);
+  const today = loadDistance(se.sets, units);
   const last = se.lastPerformance
-    ? loadDistance(se.lastPerformance.sets.map((s) => ({ ...s, distanceM: s.distanceM ?? null, completed: true })))
+    ? loadDistance(se.lastPerformance.sets.map((s) => ({ ...s, distanceM: s.distanceM ?? null, completed: true })), units)
     : null;
   const parts = [
     today != null ? `Load × distance ${formatLoadDistance(today, units)}` : 'Load × distance: tick a set with weight and metres',

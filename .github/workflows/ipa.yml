@@ -1,6 +1,6 @@
 name: iPhone build
 
-# The iPhone version, "128BIT FIT iOS", for testers to sideload. Built on a
+# The iPhone version, "FitPix iOS", for testers to sideload. Built on a
 # Mac runner and NOT signed: whoever installs it signs it with their own Apple
 # ID through Sideloadly or AltStore, which is the only way to install an app
 # outside the App Store without a paid developer account.
@@ -100,7 +100,7 @@ jobs:
           # "ios-v0.1.0-alpha.3" -> "alpha.3", for the release title.
           tag="${{ inputs.tag }}"
           short="${tag##*-}"
-          echo "title=128BIT FIT iOS — ${short}" >> "$GITHUB_OUTPUT"
+          echo "title=FitPix iOS — ${short}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -124,7 +124,7 @@ jobs:
           make_latest: false
           files: ${{ steps.ipa.outputs.path }}
           body: |
-            **iPhone** test build, ${{ steps.ipa.outputs.size }}, built from `${{ github.sha }}`. It shows up on the home screen as **128BIT FIT iOS**.
+            **iPhone** test build, ${{ steps.ipa.outputs.size }}, built from `${{ github.sha }}`. It shows up on the home screen as **FitPix iOS**.
 
             Android phones: this is not your file — use the newest `v0.1.0-alpha.N` release instead.
 

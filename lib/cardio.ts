@@ -375,7 +375,7 @@ export function toGpx(session: { name: string; startedAt: number }, fixes: reado
     .join('\n');
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<gpx version="1.1" creator="128BIT FIT" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+    '<gpx version="1.1" creator="FitPix" xmlns="http://www.topografix.com/GPX/1/1">\n' +
     `  <metadata><time>${new Date(session.startedAt).toISOString()}</time></metadata>\n` +
     `  <trk>\n    <name>${esc(session.name)}</name>\n${segs}\n  </trk>\n` +
     '</gpx>\n'

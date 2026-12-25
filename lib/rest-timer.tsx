@@ -177,7 +177,7 @@ export function RestTimerProvider({ children }: { children: React.ReactNode }) {
       const proceed = await new Promise<boolean>((resolve) => {
         Alert.alert(
           'Rest timer alerts',
-          'Allow notifications so 128BIT FIT can tell you when rest is over — even if the screen is locked or the app is in the background.\n\nNote: iOS Silent / Focus mode may mute the sound.',
+          'Allow notifications so FitPix can tell you when rest is over — even if the screen is locked or the app is in the background.\n\nNote: iOS Silent / Focus mode may mute the sound.',
           [
             { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
             { text: 'Allow', onPress: () => resolve(true) },

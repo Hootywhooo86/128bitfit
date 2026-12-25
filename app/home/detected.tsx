@@ -126,7 +126,7 @@ export default function DetectedWorkoutScreen() {
             ))}
           </View>
           <Text style={s.note}>
-            Saved in 128BIT FIT. {HEALTH_APP} only lets the app that recorded a workout change it, so{' '}
+            Saved in FitPix. {HEALTH_APP} only lets the app that recorded a workout change it, so{' '}
             {source} keeps its own name for it.
           </Text>
         </Card>
@@ -155,7 +155,7 @@ export default function DetectedWorkoutScreen() {
       <Pressable style={s.secondary} onPress={() => void hide()}>
         <Text style={s.secondaryT}>Not a workout — hide it</Text>
       </Pressable>
-      <Note>Workouts you logged in 128BIT FIT are left out of this list, so nothing is counted twice.</Note>
+      <Note>Workouts you logged in FitPix are left out of this list, so nothing is counted twice.</Note>
     </Screen>
   );
 }

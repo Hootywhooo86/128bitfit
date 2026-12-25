@@ -56,20 +56,28 @@ export type DistanceSet = {
   distanceM: number | null;
   completed: boolean;
   isWarmup?: boolean;
+  /** What `weight` was logged in. */
+  weightUnit?: string | null;
 };
+
+const LB_PER_KG = 2.2046226218;
 
 /**
  * Load x distance over the finished sets: 90 lb x 40 m = 3,600 lb·m. Null when
  * no set has both numbers — a sled pushed empty has distance but no load
  * figure to multiply, and that is not a 0.
+ *
+ * With `unit`, sets logged in the other unit are converted into it.
  */
-export function loadDistance(sets: readonly DistanceSet[]): number | null {
+export function loadDistance(sets: readonly DistanceSet[], unit?: 'lb' | 'kg'): number | null {
   let total = 0;
   let any = false;
   for (const s of sets) {
     if (!s.completed || s.isWarmup) continue;
     if (s.weight == null || s.distanceM == null || s.weight <= 0 || s.distanceM <= 0) continue;
-    total += s.weight * s.distanceM;
+    const from = s.weightUnit ?? unit;
+    const factor = !unit || from === unit ? 1 : unit === 'lb' ? LB_PER_KG : 1 / LB_PER_KG;
+    total += s.weight * factor * s.distanceM;
     any = true;
   }
   return any ? Math.round(total) : null;

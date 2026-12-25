@@ -102,7 +102,7 @@ async function ensureRestChannel(sound: RestSound, vibrate: boolean): Promise<st
 export async function testRestAlert(sound: RestSound, vibrate: boolean): Promise<string | null> {
   if (!notificationsSupported()) return 'Alerts only work on a phone.';
   if ((await requestRestNotificationPermission()) !== 'granted') {
-    return 'Notifications are off for 128BIT FIT, so there is nothing to play. Turn them on in system Settings.';
+    return 'Notifications are off for FitPix, so there is nothing to play. Turn them on in system Settings.';
   }
   const channelId = await ensureRestChannel(sound, vibrate);
   const s = soundSetting(sound);

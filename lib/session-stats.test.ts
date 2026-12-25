@@ -63,6 +63,7 @@ describe('the numbers at the top of a session', () => {
       setsTotal: 0,
       volume: 0,
       volumePartial: false,
+      loadDistance: null,
     });
   });
 });
@@ -88,6 +89,15 @@ describe('carries and sleds', () => {
       { completed: true, reps: 10, weight: 100, isWarmup: false },
       { completed: true, reps: null, weight: 90, isWarmup: false, distanceM: 40 },
     ]);
-    expect(s).toMatchObject({ setsDone: 2, volume: 1000, volumePartial: false });
+    expect(s).toMatchObject({ setsDone: 2, volume: 1000, volumePartial: false, loadDistance: 3600 });
+  });
+
+  it('add up over the session in one unit, and say nothing when there are none', () => {
+    const sled = (weight: number, weightUnit: string, distanceM: number, completed = true) => ({
+      completed, reps: null, weight, isWarmup: false, distanceM, weightUnit,
+    });
+    const s = sessionStats([sled(180, 'lb', 20), sled(100, 'kg', 10), sled(500, 'lb', 50, false)], 'lb');
+    expect(s.loadDistance).toBe(Math.round(3600 + 1000 * 2.2046226218));
+    expect(sessionStats([{ completed: true, reps: 10, weight: 100, isWarmup: false }]).loadDistance).toBeNull();
   });
 });

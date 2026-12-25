@@ -3,6 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { Card, CardHead, Stat3 } from '@/components/ui';
 import { formatDistance, type DistanceUnit } from '@/lib/cardio';
 import { isEmptyWeek, type WeekTotals, type WeeklyRecap } from '@/lib/weekly-recap';
+import { formatLoadDistance } from '@/lib/track-mode';
 import { colors, fonts, themedStyles } from '@/lib/theme';
 
 function formatVolume(v: number): string {
@@ -12,6 +13,7 @@ function formatVolume(v: number): string {
 function describe(t: WeekTotals, weightUnit: string, distanceUnit: DistanceUnit): string {
   const parts = [`${t.workouts} workout${t.workouts === 1 ? '' : 's'}`];
   if (t.volume != null) parts.push(`${formatVolume(t.volume)} ${weightUnit}`);
+  if (t.loadDistance != null) parts.push(formatLoadDistance(t.loadDistance, weightUnit));
   if (t.cardioSessions > 0) parts.push(`${formatDistance(t.cardioM, distanceUnit)} ${distanceUnit} cardio`);
   return parts.join(' · ');
 }
@@ -52,6 +54,9 @@ export function WeeklyRecapCard({
               },
             ]}
           />
+          {t.loadDistance != null ? (
+            <Text style={s.line}>Carried and pushed {formatLoadDistance(t.loadDistance, weightUnit)} (weight × distance).</Text>
+          ) : null}
           {t.foodDays > 0 && t.proteinDays != null ? (
             <Text style={s.line}>
               Protein target hit on {t.proteinDays} of the {t.foodDays} day{t.foodDays === 1 ? '' : 's'} you logged food.

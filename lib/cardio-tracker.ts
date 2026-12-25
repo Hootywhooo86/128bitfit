@@ -79,7 +79,7 @@ export async function startTracking(sportLabel: string, startedAt = Date.now()):
     showsBackgroundLocationIndicator: true,
     foregroundService: {
       notificationTitle: `Recording your ${sportLabel.toLowerCase()}`,
-      notificationBody: `Started ${new Date(startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · open 128BIT FIT to pause or finish.`,
+      notificationBody: `Started ${new Date(startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · open FitPix to pause or finish.`,
       notificationColor: '#000000',
       killServiceOnDestroy: false,
     },

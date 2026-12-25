@@ -58,6 +58,6 @@ http
     fs.createReadStream(file).pipe(res);
   })
   .listen(port, () => {
-    console.log(`128BIT FIT (web build) → http://localhost:${port}`);
+    console.log(`FitPix (web build) → http://localhost:${port}`);
     console.log('Cross-origin isolated, so expo-sqlite can use SharedArrayBuffer.');
   });

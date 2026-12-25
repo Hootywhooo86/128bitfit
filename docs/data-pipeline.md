@@ -302,7 +302,7 @@ The fix was to stop styling screens individually:
   `CardHead` (`.ch`), `MenuRow` (`.mrow`), `Stat3` (`.st3`),
   `SessionCard` (`.sess`), `MacroBar` (`.mac`), `Bar` (`.jbar`),
   `QuickActions` (`.qa`), `Note` (`.note`). Screens are assembled from these.
-- **`components/TopBar.tsx`** (`.bar`) always reads `128BIT FIT` with the
+- **`components/TopBar.tsx`** (`.bar`) always reads `FITPIX` with the
   section beneath it in pixel type — never the route's name. The stock header
   is off by default in `app/_layout.tsx`; a screen not yet ported re-enables a
   styled one rather than being left with no way back.
@@ -756,12 +756,9 @@ list costs a convenience, not the feature.
 
 ### The app icon
 
-The logo is the wordmark: `128BIT` over `FIT` in Silkscreen, white on black.
-`scripts/` does not generate it — it was produced once from the bundled font at
-the largest whole-pixel size that fits each icon's safe area, so the letters
-stay crisp rather than anti-aliasing to mush. The adaptive foreground uses a
-tighter safe area (52% vs 72%) because Android masks the outer third away and a
-clipped wordmark is unreadable.
+The logo is a hand-drawn sprite in `scripts/build-icons.py`, which renders every
+icon size from it at whole-number scales and keeps the adaptive foreground
+inside Android's safe circle.
 
 ### Importing a history from another app
 

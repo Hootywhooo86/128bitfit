@@ -82,7 +82,7 @@ export function DetectedStateNote({ state }: { state: DetectedState }) {
         <MenuRow
           icon="◐"
           name="Allow exercise access"
-          sub={`${HEALTH_APP} is connected, but 128BIT FIT isn't allowed to read exercise, so it can't see your watch's workouts`}
+          sub={`${HEALTH_APP} is connected, but FitPix isn't allowed to read exercise, so it can't see your watch's workouts`}
           onPress={() => router.push('/settings/health')}
         />
       );
