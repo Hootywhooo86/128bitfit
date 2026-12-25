@@ -8,15 +8,16 @@
 import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { loadAccent } from '@/db/accent-settings';
+import { logUsualFromOutside } from '@/db/quick-log-queries';
 import { completeSet, getInProgressSession, loadActiveWorkout } from '@/db/workout-queries';
 import { scheduleRestEndNotification } from '@/lib/rest-timer-notifications';
 import { DEFAULT_REST_SECONDS } from '@/lib/rest-timer-defaults';
 import { afterSupersetTick } from '@/lib/superset';
 import { widgetsChanged } from '@/lib/widget-refresh';
-import { loadMuscles, loadToday, loadWorkout } from './data';
-import { MuscleWidget, QuickLogWidget, TodayWidget, WorkoutWidget } from './Widgets';
+import { loadMeals, loadMuscles, loadToday, loadWorkout } from './data';
+import { MealsWidget, MuscleWidget, QuickLogWidget, TodayWidget, WorkoutWidget } from './Widgets';
 
-export const WIDGET_NAMES = ['Today', 'QuickLog', 'Workout', 'Muscles'] as const;
+export const WIDGET_NAMES = ['Today', 'QuickLog', 'Workout', 'Muscles', 'Meals'] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
 
 /** The widget's picture for its current data. `width` in dp decides the wide layout. */
@@ -31,6 +32,8 @@ export async function renderFor(name: string, width: number, note?: string | nul
       return <WorkoutWidget model={await loadWorkout()} note={note} />;
     case 'Muscles':
       return <MuscleWidget tally={await loadMuscles()} />;
+    case 'Meals':
+      return <MealsWidget model={await loadMeals()} note={note} />;
     default:
       return <QuickLogWidget />;
   }
@@ -65,6 +68,13 @@ async function doneFromWidget(setId: unknown): Promise<string | null> {
   return null;
 }
 
+/** USUAL on the meals widget. The line it returns replaces the meal's until the next redraw. */
+async function usualFromWidget(meal: unknown): Promise<string> {
+  if (meal !== 'breakfast' && meal !== 'lunch' && meal !== 'dinner') return 'Open the app to log this.';
+  const out = await logUsualFromOutside(meal);
+  return out.message;
+}
+
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<void> {
   const { widgetInfo, widgetAction } = props;
   switch (widgetAction) {
@@ -81,6 +91,11 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
         } catch (e) {
           note = `Not logged: ${e instanceof Error ? e.message : String(e)}`;
         }
+        props.renderWidget(await renderFor(widgetInfo.widgetName, widgetInfo.width, note));
+      } else if (props.clickAction === 'LOG_USUAL') {
+        const note = await usualFromWidget(props.clickActionData?.meal).catch(
+          (e) => `Not logged: ${e instanceof Error ? e.message : String(e)}`
+        );
         props.renderWidget(await renderFor(widgetInfo.widgetName, widgetInfo.width, note));
       }
       break;

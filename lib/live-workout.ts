@@ -29,6 +29,21 @@ export function withSets(workout: ActiveWorkout, rows: readonly WorkoutSet[]): A
   return changed ? { ...workout, exercises } : workout;
 }
 
+/** The live workout with these sets' numbers changed, for showing an edit before it is read back. */
+export function withPatchedSets(
+  workout: ActiveWorkout,
+  patches: ReadonlyMap<string, Partial<WorkoutSet>>
+): ActiveWorkout {
+  return {
+    ...workout,
+    exercises: workout.exercises.map((se) =>
+      se.sets.some((s) => patches.has(s.id))
+        ? { ...se, sets: se.sets.map((s) => (patches.has(s.id) ? { ...s, ...patches.get(s.id) } : s)) }
+        : se
+    ),
+  };
+}
+
 function sameSets(a: readonly WorkoutSet[], b: readonly WorkoutSet[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {

@@ -1,5 +1,5 @@
 /**
- * The four home-screen widgets. Android only — this file is loaded by
+ * The five home-screen widgets. Android only — this file is loaded by
  * index.ts and widgets/task-handler.tsx on Android and nowhere else.
  *
  * Monochrome like the app: the accent marks what can be tapped and the ring's
@@ -10,6 +10,7 @@ import React from 'react';
 import { FlexWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
 import { muscleGridSvg, ringSvg, trainedCount, type TodayModel, type WorkoutModel } from '@/lib/widget-model';
 import { colors } from '@/lib/theme';
+import type { MealsModel } from './data';
 import type { MuscleTally } from '@/lib/muscle-load';
 
 const PIXEL = 'Silkscreen_400Regular';
@@ -89,6 +90,55 @@ export function QuickLogWidget() {
           <TextWidget text={q.text} style={{ fontFamily: PIXEL, fontSize: 11, color: hex(colors.accent) }} />
         </FlexWidget>
       ))}
+    </FlexWidget>
+  );
+}
+
+// ---- MEALS ------------------------------------------------------------------
+
+const mealKey = {
+  flex: 1,
+  height: 34,
+  backgroundColor: hex(colors.surfaceAlt),
+  alignItems: 'center' as const,
+  justifyContent: 'center' as const,
+};
+
+const mealKeyText = (text: string) => (
+  <TextWidget text={text} style={{ fontFamily: PIXEL, fontSize: 11, color: hex(colors.accent) }} />
+);
+
+/** USUAL logs without opening the app, so it only shows when there is one to log. */
+export function MealsWidget({ model, note }: { model: MealsModel; note?: string | null }) {
+  return (
+    <FlexWidget style={{ ...shell, flexDirection: 'column', justifyContent: 'center', flexGap: 8 }}>
+      <FlexWidget {...deepLink('fuel')} style={{ width: 'match_parent', flexDirection: 'column', flexGap: 3 }}>
+        {label(model.meal.toUpperCase())}
+        <TextWidget
+          text={note ?? model.line}
+          maxLines={note ? 2 : 1}
+          truncate="END"
+          style={{ fontFamily: BODY, fontSize: 13, color: hex(colors.text) }}
+        />
+      </FlexWidget>
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', flexGap: 6 }}>
+        {model.usual ? (
+          <FlexWidget
+            clickAction="LOG_USUAL"
+            clickActionData={{ meal: model.meal }}
+            accessibilityLabel={`Log your usual ${model.meal}`}
+            style={mealKey}
+          >
+            {mealKeyText('USUAL')}
+          </FlexWidget>
+        ) : null}
+        <FlexWidget {...deepLink('fuel/snap')} accessibilityLabel="Photograph a meal to sort later" style={mealKey}>
+          {mealKeyText('SNAP')}
+        </FlexWidget>
+        <FlexWidget {...deepLink('fuel/ai?listen=1')} accessibilityLabel="Say what you ate" style={mealKey}>
+          {mealKeyText('SAY IT')}
+        </FlexWidget>
+      </FlexWidget>
     </FlexWidget>
   );
 }

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Image,
   Linking,
   Pressable,
   StyleSheet,
@@ -10,7 +11,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { TalkButton } from '@/components/TalkButton';
 import { Card, Label, Note, Screen } from '@/components/ui';
+import { getSnap } from '@/db/quick-log-queries';
 import { insertFoodLog, logFoodFromCatalog } from '@/db/food-queries';
 import { insertCustomFood } from '@/db/barcode-queries';
 import { describeIngredients, fallbackRecipeName, recipeTotals } from '@/lib/recipe';
@@ -24,6 +27,8 @@ import { MealSlot } from '@/components/MealSlot';
 import { mealTimestamp, type MealDay } from '@/lib/meal-time';
 import { parseDayKey } from '@/lib/fuel-day';
 import { colors, fonts, radius, themedStyles } from '@/lib/theme';
+import { dropSnap, readSnap } from '@/lib/snap-store';
+import { describeSnap, type Snap } from '@/lib/snaps';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 /**
@@ -40,7 +45,7 @@ import { PixelSpinner } from '@/components/fx/PixelSpinner';
  */
 export default function AiFoodScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string; day?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; day?: string; listen?: string; snap?: string }>();
   const [mode, setMode] = useState<'describe' | 'photo' | 'recipe'>(
     params.mode === 'recipe' ? 'recipe' : 'describe'
   );
@@ -69,6 +74,9 @@ export default function AiFoodScreen() {
   );
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
+  /** A photo taken earlier, being sorted now. Replaces the mode tabs. */
+  const [snap, setSnap] = useState<Snap | null>(null);
+  const snapStarted = useRef(false);
 
   useEffect(() => {
     void getAiSettings().then((a) => {
@@ -93,16 +101,73 @@ export default function AiFoodScreen() {
     setError(out.message);
   };
 
+  /**
+   * Sorting a snap: its photo goes to the AI, and the meal and day stay the
+   * ones it was taken for, whatever the model thinks it looks like. The snap
+   * stays in the box until the food is saved, so a failure here loses nothing.
+   */
+  const runSnap = async (s: Snap) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const base64 = await readSnap(s);
+      if (!base64) {
+        setError('That photo is not on this phone any more. Delete it and add the meal another way.');
+        return;
+      }
+      handle(await estimateFood({ kind: 'photo', base64, mimeType: 'image/jpeg' }));
+      setMealType(s.meal);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read that photo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!params.snap || snapStarted.current) return;
+    snapStarted.current = true;
+    void getSnap(params.snap)
+      .then((found) => {
+        if (!found) {
+          setError('That photo has already been sorted.');
+          return;
+        }
+        setSnap(found);
+        setMealType(found.meal);
+        setMealDay(new Date(found.takenAt));
+        void runSnap(found);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per snap
+  }, [params.snap]);
+
+  const deleteSnap = () => {
+    if (!snap) return;
+    Alert.alert('Delete this photo?', 'Nothing gets logged for it.', [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          void dropSnap(snap)
+            .then(() => router.replace('/(tabs)/fuel'))
+            .catch((e) => Alert.alert('Could not delete it', e instanceof Error ? e.message : String(e))),
+      },
+    ]);
+  };
+
   const noteFor = (it: AiFoodItem) =>
     it.estimated ? 'AI estimate' : 'Web search';
 
-  const runDescribe = async (lookup: boolean) => {
-    if (!text.trim() || busy) return;
+  const runDescribe = async (lookup: boolean, said?: string) => {
+    const words = said ?? text;
+    if (!words.trim() || busy) return;
     setBusy(true);
     setRunning(lookup ? 'lookup' : 'estimate');
     setError(null);
     try {
-      handle(await estimateFood({ kind: 'describe', text }, undefined, { webSearch: lookup }));
+      handle(await estimateFood({ kind: 'describe', text: words }, undefined, { webSearch: lookup }));
     } finally {
       setBusy(false);
       setRunning(null);
@@ -236,6 +301,8 @@ export default function AiFoodScreen() {
           notes: noteFor(it),
         });
       }
+      // The food is saved. A photo that would not go away is not a failed save.
+      if (snap) await dropSnap(snap).catch(() => undefined);
       router.replace('/(tabs)/fuel');
     } catch (e) {
       Alert.alert('Save failed', e instanceof Error ? e.message : String(e));
@@ -254,6 +321,27 @@ export default function AiFoodScreen() {
 
   return (
     <Screen section="AI log" back>
+      {snap ? (
+        <Card>
+          <Text style={s.itemName}>{describeSnap(snap)}</Text>
+          <Image source={{ uri: snap.photoUri }} style={s.snap} resizeMode="cover" />
+          <View style={s.row}>
+            <Pressable
+              style={[s.secondary, s.half, busy && { opacity: 0.5 }]}
+              onPress={() => void runSnap(snap)}
+              disabled={busy}
+            >
+              <Text style={s.secondaryT}>{busy ? 'Reading…' : 'Read it again'}</Text>
+            </Pressable>
+            <Pressable style={[s.secondary, s.half]} onPress={deleteSnap}>
+              <Text style={s.secondaryT}>Delete photo</Text>
+            </Pressable>
+          </View>
+          <Text style={s.modelNote}>Not what you ate? Type it below instead.</Text>
+        </Card>
+      ) : null}
+
+      {snap ? null : (
       <View style={s.seg}>
         {(['describe', 'photo', 'recipe'] as const).map((m) => (
           <Pressable
@@ -265,9 +353,19 @@ export default function AiFoodScreen() {
           </Pressable>
         ))}
       </View>
+      )}
 
       {mode === 'describe' ? (
         <Card>
+          <TalkButton
+            autoStart={params.listen === '1'}
+            disabled={busy}
+            onText={setText}
+            onDone={(said) => {
+              setText(said);
+              void runDescribe(false, said);
+            }}
+          />
           <Text style={s.help}>
             Write what you ate. Quantities help: “3 eggs, 2 slices of toast, 50 g cottage cheese”.
             For a brand, meal kit or restaurant dish — “HelloFresh cheese tortellini with sun-dried
@@ -628,6 +726,7 @@ const s = themedStyles(() => StyleSheet.create({
     textAlignVertical: 'top',
     fontFamily: fonts.body,
   },
+  snap: { width: '100%', height: 180, marginTop: 10, marginBottom: 10, backgroundColor: colors.surfaceAlt },
   cam: { height: 300, borderRadius: radius.lg, overflow: 'hidden', marginBottom: 10 },
   primary: {
     backgroundColor: colors.accent,

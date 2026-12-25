@@ -28,6 +28,7 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.VIBRATE",
@@ -162,6 +163,18 @@
               "updatePeriodMillis": 0
             },
             {
+              "name": "Meals",
+              "label": "128BIT FIT · Meals",
+              "description": "Log your usual, snap a photo to sort later, or say what you ate.",
+              "minWidth": "250dp",
+              "minHeight": "90dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeHeight": "160dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
               "name": "Workout",
               "label": "128BIT FIT · Workout",
               "description": "Your next set while a workout is running, with DONE to log it.",
@@ -189,6 +202,14 @@
       ],
       "./plugins/with-gym-pass-shortcut",
       "./plugins/with-step-app-queries",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Used only while you say what you ate.",
+          "speechRecognitionPermission": "Turns what you say you ate into text.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.as"]
+        }
+      ],
       [
         "expo-audio",
         {

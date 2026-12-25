@@ -4,13 +4,24 @@
  * widget's background task alike.
  */
 import { getDayFuelSummary } from '@/db/food-queries';
+import { openUsual } from '@/db/quick-log-queries';
 import { getMuscleTally } from '@/db/muscle-queries';
 import { getSetting, setSetting } from '@/db/settings-queries';
 import { getInProgressSession, loadActiveWorkout } from '@/db/workout-queries';
 import { health, today } from '@/lib/health';
 import { findScheduledRestEndsAt } from '@/lib/rest-timer-notifications';
 import { todayModel, workoutModel, type BurnedReading, type TodayModel, type WorkoutModel } from '@/lib/widget-model';
+import { slotForHour, usualLabel } from '@/lib/usual-meals';
 import { emptyTally, type MuscleTally } from '@/lib/muscle-load';
+
+export type MealsModel = { meal: 'breakfast' | 'lunch' | 'dinner'; usual: boolean; line: string };
+
+/** The meal it is time for, and your usual for it if that is still to log. */
+export async function loadMeals(now: Date = new Date()): Promise<MealsModel> {
+  const meal = slotForHour(now.getHours());
+  const usual = await openUsual(meal, now, now);
+  return { meal, usual: usual != null, line: usual ? usualLabel(usual, 3) : 'Snap it or say it' };
+}
 
 const BURNED_CACHE = 'widget_burned';
 
