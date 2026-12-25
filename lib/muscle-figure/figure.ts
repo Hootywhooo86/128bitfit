@@ -6,8 +6,8 @@
  * not depend on the data, so each view is built once and cached. Painting is a
  * single pass over the grid and runs on every logged set.
  *
- * Each muscle group fills from the bottom up as sets are logged, full at
- * FULL_SETS, in the heat colour for its set count. Nothing logged is grey:
+ * A muscle group with any sets logged is coloured whole, in the heat colour
+ * for its count. Nothing logged is grey:
  * absence of load, never a low amount of it.
  */
 import { loadLevel, MUSCLE_GROUPS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
@@ -16,8 +16,6 @@ import { bounds, CANVAS_H, CANVAS_W, contains, DETAIL, expand, NON_MUSCLE, silho
 
 export const GRID_W = 128;
 export const GRID_H = 256;
-/** Fills a muscle completely. Ten hard sets a week is a common hypertrophy floor. */
-export const FULL_SETS = 10;
 /** Empty rows under the feet for the floor shadow. */
 const FLOOR_ROWS = 5;
 
@@ -34,7 +32,7 @@ export type Figure = {
   /** 0–1 per pixel: how squarely it faces the light. */
   light: Float32Array;
   glint: Uint8Array;
-  /** Each muscle's pixels, bottom row first, for filling from the bottom up. */
+  /** Each muscle's pixels. */
   fill: Map<MuscleGroup, number[]>;
 };
 
@@ -191,7 +189,6 @@ function build(view: View): Figure {
   });
   for (const i of best.values()) if (light[i] > 0.9) glint[i] = 1;
 
-  // Bottom row first; within a row, outside in, so left and right fill together.
   const fill = new Map<MuscleGroup, number[]>();
   cells.forEach((c, i) => {
     if (!c?.muscle || seam[i]) return;
@@ -199,10 +196,6 @@ function build(view: View): Figure {
     list.push(i);
     fill.set(c.muscle, list);
   });
-  const mid = (i: number) => Math.min(i % GRID_W, GRID_W - 1 - (i % GRID_W));
-  for (const list of fill.values()) {
-    list.sort((a, b) => Math.floor(b / GRID_W) - Math.floor(a / GRID_W) || mid(a) - mid(b) || a - b);
-  }
 
   return { view, cells, seam, light, glint, fill };
 }
@@ -218,15 +211,13 @@ export function figure(view: View): Figure {
   return f;
 }
 
-/** Which pixels of each muscle are lit for this tally. */
+/** The load colour of every pixel of every trained muscle. A muscle is coloured whole. */
 function litPixels(fig: Figure, tally: Partial<MuscleTally>): Map<number, Paint> {
   const lit = new Map<number, Paint>();
   for (const [m, pixels] of fig.fill) {
-    const sets = tally[m] ?? 0;
-    const level = loadLevel(sets);
+    const level = loadLevel(tally[m] ?? 0);
     if (level === 'none') continue;
-    const n = Math.ceil(Math.min(1, sets / FULL_SETS) * pixels.length);
-    for (let k = 0; k < n; k++) lit.set(pixels[k], level);
+    for (const i of pixels) lit.set(i, level);
   }
   return lit;
 }

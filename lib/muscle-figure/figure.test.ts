@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyTally, MUSCLE_GROUPS, type MuscleTally } from '@/lib/muscle-load';
 import { HEAT, rampFor } from './colour';
-import { figure, FULL_SETS, GRID_W, IMAGE_H, IMAGE_W, muscleAt, paint, toPaths } from './figure';
+import { figure, GRID_W, IMAGE_H, IMAGE_W, muscleAt, paint, toPaths } from './figure';
 
 const heatColours = new Set(
   (['light', 'medium', 'heavy'] as const).flatMap((l) => [HEAT[l], ...rampFor(l)])
@@ -36,18 +36,25 @@ describe('muscle figure', () => {
     expect(countHeat(paint('back', emptyTally()))).toBe(0);
   });
 
-  it('fills a muscle further with each set, and completely at the full count', () => {
+  it('colours the whole muscle from the first set', () => {
     const lit = (sets: number) => countHeat(paint('front', tally({ chest: sets })));
     expect(lit(1)).toBeGreaterThan(0);
-    expect(lit(5)).toBeGreaterThan(lit(1));
-    expect(lit(FULL_SETS)).toBeGreaterThan(lit(5));
-    expect(lit(FULL_SETS + 6)).toBe(lit(FULL_SETS));
+    expect(lit(5)).toBe(lit(1));
+    expect(lit(20)).toBe(lit(1));
   });
 
-  it('fills from the bottom of the muscle up', () => {
-    const fill = figure('front').fill.get('quadriceps')!;
-    const rows = fill.map((i) => Math.floor(i / GRID_W));
-    for (let k = 1; k < rows.length; k++) expect(rows[k]).toBeLessThanOrEqual(rows[k - 1]);
+  it('leaves no muscle grey once every muscle is trained', () => {
+    const everything = tally(Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 1])));
+    for (const view of ['front', 'back'] as const) {
+      const px = paint(view, everything);
+      for (const [m, pixels] of figure(view).fill) {
+        const grey = pixels.filter((i) => {
+          const c = px[(Math.floor(i / GRID_W) + 1) * IMAGE_W + (i % GRID_W) + 1];
+          return c && rampFor('muscle').includes(c);
+        });
+        expect(grey, `${view} ${m}`).toEqual([]);
+      }
+    }
   });
 
   it('colours by the load scale: yellow, then orange, then red', () => {
@@ -77,7 +84,7 @@ describe('muscle figure', () => {
 
   it('forgives a tap that lands just beside a muscle', () => {
     const { cells } = figure('front');
-    const y = Math.floor(figure('front').fill.get('calves')![0] / GRID_W) - 20;
+    const y = Math.floor(figure('front').fill.get('calves')!.at(-1)! / GRID_W) - 20;
     const edge = cells.findIndex((c, i) => i >= y * GRID_W && c?.muscle === 'calves');
     expect(muscleAt('front', (edge % GRID_W) + 1 - 3, y + 1)).toBe('calves');
     expect(muscleAt('front', (edge % GRID_W) + 1 - 9, y + 1)).toBeNull();
@@ -97,7 +104,7 @@ describe('muscle figure', () => {
 });
 
 describe('muscle figure animation frames', () => {
-  it('flashes the muscles that just grew white, and only their lit pixels', () => {
+  it('flashes the muscles that just grew white, and only those', () => {
     const t = tally({ chest: 3, biceps: 3 });
     const plain = paint('front', t);
     const flashed = paint('front', t, { flash: new Set(['chest'] as const) });

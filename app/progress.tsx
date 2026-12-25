@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/components/ui';
 import { Stack, useFocusEffect } from 'expo-router';
+import { MuscleMan3D } from '@/components/MuscleMan3D';
 import { PixelMuscleMap } from '@/components/PixelMuscleMap';
 import { useDb } from '@/db/DatabaseProvider';
 import { getMuscleTally, periodFor } from '@/db/muscle-queries';
@@ -16,6 +17,7 @@ export default function ProgressScreen() {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
   const [tally, setTally] = useState<MuscleTally>(emptyTally());
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<'3d' | 'flat'>('3d');
 
   useFocusEffect(
     useCallback(() => {
@@ -62,7 +64,24 @@ export default function ProgressScreen() {
       ) : (
         <>
           <View style={styles.card}>
-            <PixelMuscleMap tally={tally} empty={`No completed workouts in the last ${days} days.`} />
+            <View style={styles.tabs}>
+              {(['3d', 'flat'] as const).map((v) => (
+                <Pressable
+                  key={v}
+                  style={[styles.tab, view === v && styles.tabOn]}
+                  onPress={() => setView(v)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: view === v }}
+                >
+                  <Text style={[styles.tabText, view === v && styles.tabTextOn]}>{v === '3d' ? '3D' : 'Front + back'}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {view === '3d' ? (
+              <MuscleMan3D tally={tally} empty={`No completed workouts in the last ${days} days.`} />
+            ) : (
+              <PixelMuscleMap tally={tally} empty={`No completed workouts in the last ${days} days.`} />
+            )}
           </View>
 
           {trainedAnything ? (

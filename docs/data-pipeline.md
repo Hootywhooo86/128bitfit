@@ -541,7 +541,7 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   muscle their pixels default to (an arm is triceps unless the biceps shape
   claims it); detail shapes split groups into separately shaded pieces — three
   quad heads, two calf heads, a six-pack — with a `:name` suffix.
-- `figure.ts` rasterises that to 96 × 192 per view (the left half is sampled
+- `figure.ts` rasterises that to 128 × 256 per view (the left half is sampled
   and copied, so the sides match exactly), then lights it once: each piece is a
   dome as tall as it is wide on a body rounded at its edges, and the slope of
   that height field against a lamp at the top left picks one of six tones.
@@ -549,8 +549,12 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   body beside it on the lit side and is black on the shadow side; a rim light
   lifts the right edge; the brightest point of each big muscle gets a glint.
   This is built once per view and cached. `paint()` runs per tally: each
-  muscle fills **from the bottom up**, full at `FULL_SETS` (10), in the heat
-  colour for its count (`loadLevel`). Untrained is grey.
+  trained muscle is coloured **whole**, in the heat colour for its count
+  (`loadLevel`). Only untrained muscles are grey.
+- `figure3d.ts` + `figure3d.json` are the same man in 3D, sixteen angles
+  standing and sixteen flexing. `scripts/build-figure-3d.py` ray-marches the
+  model and stores material and tone per pixel, never colour, so the app paints
+  it from the same tally. `components/MuscleMan3D.tsx` turns it, on Progress.
 - Colour rules from CLAUDE.md hold: the body is neutral grey, the only hues
   are the fixed load scale (`colour.ts` mirrors `muscleHeat`), never the
   accent. Heat ramps shift a few degrees cooler in shadow and warmer in light;
@@ -562,7 +566,7 @@ The figure is pixel art drawn in code, not an image: `lib/muscle-figure/`.
   (`components/workout/WorkoutMuscleCard.tsx`, this session's sets) and on
   Progress (the chosen window).
 - `figure.test.ts` checks every muscle group has pixels on some view, the two
-  sides match, an empty tally paints no load colour, fill grows with sets and
+  sides match, an empty tally paints no load colour, one set colours a whole muscle and
   stops at the full count, the scale order, and that the SVG paths cover every
   pixel once.
 - The drawing is original to this repo, so it carries the repo's licence. (It

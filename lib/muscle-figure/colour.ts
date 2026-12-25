@@ -22,6 +22,8 @@ const GREYS = {
   head: '#6a6a6a',
   hair: '#1f1f1f',
   shorts: '#242424',
+  shoe: '#34343a',
+  sole: '#b4b4b8',
 } as const;
 
 export type Paint = keyof typeof GREYS | Exclude<LoadLevel, 'none'>;
