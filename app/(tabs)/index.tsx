@@ -91,7 +91,7 @@ export default function HomeScreen() {
   const [unmeasured, setUnmeasured] = useState<string[]>([]);
   const [waterTarget, setWaterTarget] = useState(2500);
   const [lastWorkout, setLastWorkout] = useState<WorkoutSummary | null>(null);
-  const [inProgress, setInProgress] = useState(false);
+  const [inProgress, setInProgress] = useState<string | null>(null);
   const [sessionCount, setSessionCount] = useState(0);
   const [latestWeight, setLatestWeight] = useState<WeightEntry | null>(null);
   const [game, setGame] = useState<GameView | null>(null);
@@ -128,7 +128,7 @@ export default function HomeScreen() {
       setUnmeasured(fuel.unmeasuredDrinks);
       setWaterTarget(fuel.goals.waterTargetMl);
       setLastWorkout(workout);
-      setInProgress(active != null);
+      setInProgress(active?.id ?? null);
       setLatestWeight(weight);
       setSessionCount(count);
       setTally(t);
@@ -209,7 +209,9 @@ export default function HomeScreen() {
                 : 'No workouts yet — pick something to run'
           }
           action={inProgress ? 'RESUME' : 'START WORKOUT'}
-          onPress={() => router.push('/(tabs)/train')}
+          onPress={() =>
+            router.push(inProgress ? `/train/active?id=${encodeURIComponent(inProgress)}` : '/(tabs)/train')
+          }
         />
 
         {game ? (

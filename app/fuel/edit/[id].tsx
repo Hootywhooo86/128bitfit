@@ -106,6 +106,8 @@ export default function EditFoodLogScreen() {
         carb: preview.carb,
       });
       router.back();
+    } catch (e) {
+      Alert.alert('Could not save it', e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }

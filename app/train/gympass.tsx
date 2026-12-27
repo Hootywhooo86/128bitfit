@@ -1,10 +1,11 @@
 import * as Brightness from 'expo-brightness';
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import { CameraView, type BarcodeScanningResult } from 'expo-camera';
 import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { useCameraAccess } from '@/lib/use-camera-access';
 import { PhotoCapture } from '@/components/PhotoCapture';
 import { Card, Label, MenuRow, Note, Screen } from '@/components/ui';
 import { getSetting, setSetting } from '@/db/settings-queries';
@@ -89,7 +90,7 @@ export default function GymPassScreen() {
   const [number, setNumber] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [permission, requestPermission] = useCameraPermissions();
+  const { permission, allow } = useCameraAccess();
   const brightnessFailed = useFullBrightness();
 
   useEffect(() => {
@@ -142,7 +143,7 @@ export default function GymPassScreen() {
   const startScan = async () => {
     setError(null);
     if (!permission?.granted) {
-      const res = await requestPermission();
+      const res = await allow();
       if (!res.granted) {
         setError('Camera access is off, so the card cannot be scanned. A photo or the number still works.');
         return;

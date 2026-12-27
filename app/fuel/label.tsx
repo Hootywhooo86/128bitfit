@@ -1,7 +1,8 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCameraAccess } from '@/lib/use-camera-access';
 import { describeReading, parseNutritionLabel, type LabelField } from '@/lib/nutrition-label';
 import { ocrAvailable, readTextFromImage } from '@/lib/ocr';
 import { guessProductName } from '@/lib/package-label';
@@ -40,7 +41,7 @@ export default function ScanLabelScreen() {
   const router = useRouter();
   // Passed through untouched — the custom-food form is what actually logs.
   const { day } = useLocalSearchParams<{ day?: string }>();
-  const [permission, requestPermission] = useCameraPermissions();
+  const { permission, allow, allowLabel } = useCameraAccess();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [torch, setTorch] = useState(false);
@@ -177,8 +178,8 @@ export default function ScanLabelScreen() {
           Reading a nutrition label needs the camera. The photo is processed on this phone and is
           not uploaded anywhere.
         </Text>
-        <Pressable style={styles.primaryBtn} onPress={() => void requestPermission()}>
-          <Text style={styles.primaryBtnText}>Allow camera</Text>
+        <Pressable style={styles.primaryBtn} onPress={() => void allow()}>
+          <Text style={styles.primaryBtnText}>{allowLabel}</Text>
         </Pressable>
         <Pressable style={styles.secondaryBtn} onPress={() => router.replace('/fuel/custom')}>
           <Text style={styles.secondaryBtnText}>Add by hand instead</Text>

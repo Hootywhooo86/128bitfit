@@ -43,19 +43,24 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Allow onboarding screen even when incomplete
-  if (!complete && !pathname?.includes('onboarding')) {
-    return (
-      <View style={styles.center}>
-        <PixelSpinner color={colors.accent} />
-      </View>
-    );
-  }
-
-  return <>{children}</>;
+  // Cover the screens rather than unmounting them: finishing setup changes the
+  // path before the profile is read again, and taking the navigator away in that
+  // moment sent it into an update loop that left a blank screen.
+  const hidden = !complete && !pathname?.includes('onboarding');
+  return (
+    <View style={styles.fill}>
+      {children}
+      {hidden ? (
+        <View style={[StyleSheet.absoluteFill, styles.center]}>
+          <PixelSpinner color={colors.accent} />
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   center: {
     flex: 1,
     backgroundColor: colors.bg,

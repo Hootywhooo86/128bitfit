@@ -1,7 +1,8 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useCameraAccess } from '@/lib/use-camera-access';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 import { Card, PixelButton, Screen } from '@/components/ui';
 import { MEAL_TYPES, type MealType } from '@/db/schema';
@@ -19,7 +20,7 @@ import { slotForHour } from '@/lib/usual-meals';
 export default function SnapScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ meal?: string; day?: string }>();
-  const [permission, requestPermission] = useCameraPermissions();
+  const { permission, allow, allowLabel } = useCameraAccess();
   const camera = useRef<CameraView>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,8 +61,8 @@ export default function SnapScreen() {
         <Card>
           <Text style={s.help}>Taking a photo needs the camera. It stays on this phone until you sort it.</Text>
           <PixelButton
-            label={permission.canAskAgain ? 'ALLOW CAMERA' : 'OPEN PHONE SETTINGS'}
-            onPress={() => void (permission.canAskAgain ? requestPermission() : Linking.openSettings())}
+            label={allowLabel.toUpperCase()}
+            onPress={() => void allow()}
           />
         </Card>
       ) : (

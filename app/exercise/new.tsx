@@ -1,4 +1,4 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useCameraAccess } from '@/lib/use-camera-access';
 import { Card, Label, Note, Screen } from '@/components/ui';
 import {
   ExerciseNotEditableError,
@@ -60,7 +61,7 @@ export default function NewExerciseScreen() {
   const sid = sessionId ? decodeURIComponent(sessionId) : '';
   // Set when a routine is half-built behind us and waiting for this exercise.
   const toRoutine = returnTo === 'routine';
-  const [permission, requestPermission] = useCameraPermissions();
+  const { permission, allow, allowLabel } = useCameraAccess();
   const camera = useRef<CameraView>(null);
 
   const [busy, setBusy] = useState(false);
@@ -329,8 +330,8 @@ export default function NewExerciseScreen() {
                 Identifying a machine needs the camera. The photo goes to your own AI provider and
                 nowhere else.
               </Text>
-              <Pressable style={s.primary} onPress={() => void requestPermission()}>
-                <Text style={s.primaryT}>ALLOW CAMERA</Text>
+              <Pressable style={s.primary} onPress={() => void allow()}>
+                <Text style={s.primaryT}>{allowLabel.toUpperCase()}</Text>
               </Pressable>
             </Card>
           ) : (

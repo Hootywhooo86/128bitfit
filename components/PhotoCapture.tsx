@@ -1,6 +1,7 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView } from 'expo-camera';
 import React, { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCameraAccess } from '@/lib/use-camera-access';
 import { colors, spacing, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
@@ -30,7 +31,7 @@ export function PhotoCapture({
   hint?: string;
   facing?: 'back' | 'front';
 }) {
-  const [permission, requestPermission] = useCameraPermissions();
+  const { permission, allow, allowLabel } = useCameraAccess();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const camera = useRef<CameraView>(null);
@@ -67,8 +68,8 @@ export function PhotoCapture({
               Photographing {subject} needs the camera. The picture stays on this phone and is not
               uploaded anywhere.
             </Text>
-            <Pressable style={styles.primaryBtn} onPress={() => void requestPermission()}>
-              <Text style={styles.primaryBtnText}>Allow camera</Text>
+            <Pressable style={styles.primaryBtn} onPress={() => void allow()}>
+              <Text style={styles.primaryBtnText}>{allowLabel}</Text>
             </Pressable>
             <Pressable style={styles.secondaryBtn} onPress={onCancel}>
               <Text style={styles.secondaryBtnText}>Skip the photo</Text>
