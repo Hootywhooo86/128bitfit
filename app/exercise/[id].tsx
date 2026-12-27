@@ -20,6 +20,8 @@ import {
 } from '@/lib/exercise-images';
 import { isUserExercise } from '@/lib/exercise-sources';
 import { colors, spacing, themedStyles } from '@/lib/theme';
+import { MoveGuide } from '@/components/MoveGuide';
+import { moveFor } from '@/lib/exercise-moves/moves';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 export default function ExerciseDetailScreen() {
@@ -58,6 +60,7 @@ export default function ExerciseDetailScreen() {
 
   const primary = parseJsonArray(exercise.primaryMuscles);
   const secondary = parseJsonArray(exercise.secondaryMuscles);
+  const move = moveFor(exercise.name);
   const instructions = parseJsonArray(exercise.instructions);
   // Start and end of the movement, where there are two.
   const sources = parseJsonArray(exercise.images)
@@ -86,6 +89,7 @@ export default function ExerciseDetailScreen() {
         }}
       />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 48 }}>
+        {move ? <MoveGuide move={move} primary={primary} secondary={secondary} /> : null}
         {sources.length > 0 ? (
           <View style={styles.imageRow}>
             {sources.map((src, i) => (
@@ -101,7 +105,7 @@ export default function ExerciseDetailScreen() {
             <Text style={styles.addPhoto}>＋ Add a photo</Text>
             <Text style={styles.muted}>Take one of the machine, or pick one from your gallery</Text>
           </Pressable>
-        ) : (
+        ) : move ? null : (
           <View style={[styles.image, styles.imagePlaceholder]}>
             <Text style={styles.muted}>No image</Text>
           </View>

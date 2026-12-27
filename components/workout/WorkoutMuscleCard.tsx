@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { InteractionManager, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { PixelMuscleMap } from '@/components/PixelMuscleMap';
-import { getSessionMuscleTally } from '@/db/muscle-queries';
-import type { MuscleTally } from '@/lib/muscle-load';
+import { useSessionTally } from '@/components/workout/use-session-tally';
 import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 
 /**
@@ -22,25 +21,7 @@ export function WorkoutMuscleCard({
   /** Smaller figures and no footnote, for the top of the live workout. */
   compact?: boolean;
 }) {
-  const [tally, setTally] = useState<MuscleTally | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    const task = InteractionManager.runAfterInteractions(() => {
-      getSessionMuscleTally(sessionId)
-        .then((t) => {
-          if (!alive) return;
-          setTally(t);
-          setFailed(false);
-        })
-        .catch(() => alive && setFailed(true));
-    });
-    return () => {
-      alive = false;
-      task.cancel();
-    };
-  }, [sessionId, version]);
+  const { tally, failed } = useSessionTally(sessionId, version);
 
   return (
     <View style={[styles.card, compact ? styles.compact : null]}>

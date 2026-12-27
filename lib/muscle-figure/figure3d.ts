@@ -24,7 +24,7 @@ export const frameWidth = (pose: Pose): number => POSES[pose].width;
 /** Any whole number of steps round, either way, as a frame. */
 export const wrapFrame = (n: number): number => ((Math.round(n) % FRAME_COUNT) + FRAME_COUNT) % FRAME_COUNT;
 
-type Paths = { colour: string; d: string }[];
+export type Paths = { colour: string; d: string }[];
 let cached = { key: '', frames: new Map<string, Paths>() };
 
 /**
@@ -49,6 +49,11 @@ function drawFrame(pose: Pose, frame: number, tally: Partial<MuscleTally>): Path
     return rampFor(level === 'none' ? 'muscle' : level);
   });
 
+  return runsToPaths(packed, width, data.tones, ramps);
+}
+
+/** Unpacks a baked frame into one path per colour. A null ramp is the outline. */
+export function runsToPaths(packed: string, width: number, tones: number, ramps: (string[] | null)[]): Paths {
   // Runs waiting to be written, by where they start, so one that repeats on
   // the next row grows downwards instead of becoming a second rectangle.
   type Run = { len: number; y: number; h: number; colour: string };
@@ -71,8 +76,8 @@ function drawFrame(pose: Pose, frame: number, tally: Partial<MuscleTally>): Path
       at += len;
       left -= len;
       if (value === 0) continue;
-      const tone = (value - 1) % data.tones;
-      const colour = ramps[(value - 1 - tone) / data.tones]?.[tone] ?? OUTLINE;
+      const tone = (value - 1) % tones;
+      const colour = ramps[(value - 1 - tone) / tones]?.[tone] ?? OUTLINE;
       const above = open[x];
       if (above && above.y + above.h === y && above.len === len && above.colour === colour) {
         above.h++;
