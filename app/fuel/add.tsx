@@ -228,6 +228,8 @@ export default function AddFoodScreen() {
         serving: serving ? { servingSize: serving.servingSize, servingUnit: serving.servingUnit } : undefined,
       });
       router.back();
+    } catch (e) {
+      Alert.alert('Could not log it', e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }

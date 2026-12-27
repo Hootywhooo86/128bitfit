@@ -131,6 +131,8 @@ export default function OnboardingScreen() {
         return;
       }
       router.replace('/(tabs)');
+    } catch (e) {
+      Alert.alert('Could not finish setup', e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }

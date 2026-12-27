@@ -1,4 +1,4 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useCameraAccess } from '@/lib/use-camera-access';
 import { TalkButton } from '@/components/TalkButton';
 import { Card, Label, Note, Screen } from '@/components/ui';
 import { getSnap } from '@/db/quick-log-queries';
@@ -72,7 +73,7 @@ export default function AiFoodScreen() {
   const [mealType, setMealType] = useState<MealType>(
     defaultMealTypeForHour(new Date().getHours())
   );
-  const [permission, requestPermission] = useCameraPermissions();
+  const { permission, allow, allowLabel } = useCameraAccess();
   const camera = useRef<CameraView>(null);
   /** A photo taken earlier, being sorted now. Replaces the mode tabs. */
   const [snap, setSnap] = useState<Snap | null>(null);
@@ -412,8 +413,8 @@ export default function AiFoodScreen() {
             Reading a plate needs the camera. The photo goes to your own AI provider and nowhere
             else.
           </Text>
-          <Pressable style={s.primary} onPress={() => void requestPermission()}>
-            <Text style={s.primaryT}>ALLOW CAMERA</Text>
+          <Pressable style={s.primary} onPress={() => void allow()}>
+            <Text style={s.primaryT}>{allowLabel.toUpperCase()}</Text>
           </Pressable>
         </Card>
       ) : (
@@ -476,8 +477,8 @@ export default function AiFoodScreen() {
           {!permission?.granted ? (
             <Card>
               <Text style={s.help}>Photographing a recipe needs the camera.</Text>
-              <Pressable style={s.primary} onPress={() => void requestPermission()}>
-                <Text style={s.primaryT}>ALLOW CAMERA</Text>
+              <Pressable style={s.primary} onPress={() => void allow()}>
+                <Text style={s.primaryT}>{allowLabel.toUpperCase()}</Text>
               </Pressable>
             </Card>
           ) : (

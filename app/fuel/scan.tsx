@@ -1,4 +1,4 @@
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import { CameraView, type BarcodeScanningResult } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import {
@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useCameraAccess } from '@/lib/use-camera-access';
 import { lookupBarcode } from '@/db/barcode-queries';
 import { colors, spacing, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
@@ -17,7 +18,7 @@ export default function ScanBarcodeScreen() {
   // Passed straight through rather than parsed: this screen never logs
   // anything itself, it only hands the barcode to a screen that does.
   const { day } = useLocalSearchParams<{ day?: string }>();
-  const [permission, requestPermission] = useCameraPermissions();
+  const { permission, allow, allowLabel } = useCameraAccess();
   const [manual, setManual] = useState('');
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,8 +90,8 @@ export default function ScanBarcodeScreen() {
             FitPix needs camera access to scan barcodes. You can also enter a barcode
             manually below.
           </Text>
-          <Pressable style={styles.primaryBtn} onPress={() => void requestPermission()}>
-            <Text style={styles.primaryBtnText}>Allow camera</Text>
+          <Pressable style={styles.primaryBtn} onPress={() => void allow()}>
+            <Text style={styles.primaryBtnText}>{allowLabel}</Text>
           </Pressable>
         </View>
       ) : (

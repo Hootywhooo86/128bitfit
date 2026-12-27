@@ -77,6 +77,8 @@ export default function WeightLogScreen() {
       setValue('');
       setNote('');
       await refresh();
+    } catch (e) {
+      Alert.alert('Could not save that weigh-in', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }

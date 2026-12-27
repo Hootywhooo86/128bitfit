@@ -20,6 +20,13 @@ import { colors, fonts } from '@/lib/theme';
 /** A crash here shows a screen with Try again, instead of closing the app. */
 export { ErrorScreen as ErrorBoundary } from '@/components/ErrorScreen';
 
+/**
+ * A widget, shortcut or notification can open any screen on a cold start. This
+ * puts Home underneath it, so the back arrow, and saves that end by going
+ * back, have somewhere to go instead of doing nothing.
+ */
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   // Silkscreen is the pixel face for labels and headers; Inter is body text.
   // Holding the first frame until they load avoids a flash of the system font
