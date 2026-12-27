@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { countLibraryExercises, distinctPrimaryMuscles, equipmentGroupCounts, listExercises } from '@/db/queries';
+import { listRegulars } from '@/db/regular-queries';
 import type { Exercise } from '@/db/schema';
 import { EQUIPMENT_GROUPS, type EquipmentGroup } from '@/lib/equipment-groups';
 import { exerciseImageSource, parseJsonArray } from '@/lib/exercise-images';
@@ -62,6 +63,9 @@ export function ExerciseBrowser({
   const [muscle, setMuscle] = useState<string | null>(null);
   const [equipmentOptions, setEquipmentOptions] = useState<typeof EQUIPMENT_GROUPS>([]);
   const [muscleOptions, setMuscleOptions] = useState<string[]>([]);
+  const [tab, setTab] = useState<'all' | 'regular'>('all');
+  /** Workouts each regular has been in, most-done first. */
+  const [regulars, setRegulars] = useState<ReadonlyMap<string, number>>(new Map());
   const [total, setTotal] = useState<number | null>(null);
   const [items, setItems] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,7 +93,15 @@ export function ExerciseBrowser({
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      setItems(await listExercises({ search, equipmentGroup: equipment, primaryMuscle: muscle }));
+      const found = await listExercises({ search, equipmentGroup: equipment, primaryMuscle: muscle });
+      if (tab === 'regular') {
+        const mine = new Map((await listRegulars()).map((r) => [r.exerciseId, r.workouts]));
+        const byId = new Map(found.map((e) => [e.id, e]));
+        setRegulars(mine);
+        setItems([...mine.keys()].flatMap((id) => byId.get(id) ?? []));
+      } else {
+        setItems(found);
+      }
       setError(null);
     } catch (e) {
       setItems([]);
@@ -99,7 +111,7 @@ export function ExerciseBrowser({
     }
     // reloadKey is a deliberate dependency: it is how a caller asks for a re-read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, equipment, muscle, reloadKey]);
+  }, [search, equipment, muscle, tab, reloadKey]);
 
   useEffect(() => {
     const t = setTimeout(refresh, 150);
@@ -154,6 +166,22 @@ export function ExerciseBrowser({
         ))}
       </ChipRow>
 
+      <View style={styles.tabs}>
+        {(['all', 'regular'] as const).map((t) => (
+          <Pressable
+            key={t}
+            style={[styles.tab, tab === t && styles.tabOn]}
+            onPress={() => setTab(t)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === t }}
+          >
+            <Text style={[styles.tabT, tab === t && styles.tabTOn]}>
+              {t === 'all' ? 'All exercises' : 'Regular workouts'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
       {header ? (
         <View style={styles.header}>{typeof header === 'function' ? header(search) : header}</View>
       ) : null}
@@ -162,7 +190,7 @@ export function ExerciseBrowser({
         <Text style={styles.count}>
           {loading
             ? 'Searching…'
-            : filtered && total != null
+            : filtered && total != null && tab === 'all'
               ? `${items.length.toLocaleString()} of ${total.toLocaleString()} exercises`
               : `${items.length.toLocaleString()} exercise${items.length === 1 ? '' : 's'}`}
         </Text>
@@ -189,6 +217,7 @@ export function ExerciseBrowser({
           renderItem={({ item }) => (
             <ExerciseCard
               exercise={item}
+              workouts={tab === 'regular' ? regulars.get(item.id) : undefined}
               mode={mode}
               selected={selectedIds.includes(item.id)}
               onPress={() => (mode === 'browse' ? open(item) : onPress?.(item))}
@@ -199,7 +228,13 @@ export function ExerciseBrowser({
             !loading && !error ? (
               <View style={styles.emptyWrap}>
                 <Text style={styles.empty}>
-                  {filtered ? 'No exercises match these filters.' : 'The exercise library is empty.'}
+                  {tab === 'regular' && regulars.size === 0
+                    ? 'Nothing here yet. Finish a workout and the exercises you do most show up here.'
+                    : tab === 'regular'
+                      ? 'None of your regular exercises match these filters.'
+                      : filtered
+                        ? 'No exercises match these filters.'
+                        : 'The exercise library is empty.'}
                 </Text>
                 {filtered ? (
                   <Pressable onPress={clearFilters} style={styles.clearBtn}>
@@ -240,18 +275,23 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 
 function ExerciseCard({
   exercise,
+  workouts,
   mode,
   selected,
   onPress,
   onLongPress,
 }: {
   exercise: Exercise;
+  /** How many finished workouts it has been in, on the regulars tab. */
+  workouts?: number;
   mode: 'browse' | 'multi' | 'single';
   selected: boolean;
   onPress: () => void;
   onLongPress?: () => void;
 }) {
-  const meta = exerciseMetaLine(exercise);
+  const meta = workouts
+    ? `In ${workouts} workout${workouts === 1 ? '' : 's'}`
+    : exerciseMetaLine(exercise);
   return (
     <Pressable
       style={[styles.row, selected && styles.rowSelected]}
@@ -355,6 +395,20 @@ const styles = themedStyles(() => StyleSheet.create({
   chipActive: { backgroundColor: colors.chipActive, borderColor: colors.accent },
   chipText: { color: colors.text, fontSize: 13, lineHeight: 18 },
   chipTextActive: { color: colors.chipActiveText, fontWeight: '700' },
+  tabs: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  tabOn: { borderColor: colors.accent, backgroundColor: colors.chipActive },
+  tabT: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  tabTOn: { color: colors.chipActiveText, fontWeight: '700' },
   header: { marginTop: 14 },
   countRow: {
     flexDirection: 'row',
