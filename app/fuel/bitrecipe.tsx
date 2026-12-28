@@ -157,7 +157,7 @@ export default function BitrecipeAddScreen() {
 
   if (recipe === undefined || (recipe && !lines && !error)) {
     return (
-      <Screen section="bitrecipe" back>
+      <Screen section="Recipix" back>
         <View style={s.center}>
           <PixelSpinner color={colors.accent} />
         </View>
@@ -167,8 +167,8 @@ export default function BitrecipeAddScreen() {
 
   if (!recipe) {
     return (
-      <Screen section="bitrecipe" back>
-        <Note>This recipe is no longer in your bitrecipe cookbook. Pull down on Custom to refresh the list.</Note>
+      <Screen section="Recipix" back>
+        <Note>This recipe is no longer in your Recipix cookbook. Pull down on Custom to refresh the list.</Note>
       </Screen>
     );
   }
@@ -179,10 +179,10 @@ export default function BitrecipeAddScreen() {
   const waiting = built?.waiting ?? 0;
 
   return (
-    <Screen section="bitrecipe" back>
+    <Screen section="Recipix" back>
       <Text style={s.title}>{recipe.title}</Text>
       {list.length === 0 ? (
-        <Note>bitrecipe has no ingredients saved for this recipe, so there is nothing to count. Add them in bitrecipe, then come back.</Note>
+        <Note>Recipix has no ingredients saved for this recipe, so there is nothing to count. Add them in Recipix, then come back.</Note>
       ) : (
         <Text style={s.help}>
           {fromDb} of {counted.length} ingredient{counted.length === 1 ? '' : 's'} found in the food database

@@ -37,7 +37,7 @@ export async function pullBitrecipe(): Promise<PullResult> {
   } catch (e) {
     const message =
       e instanceof FamilyError && e.code === 'missing-feed'
-        ? 'bitrecipe has not synced any recipes to this 128bit account yet. Sign in to the same account in bitrecipe.'
+        ? 'Recipix has not synced any recipes to this 128bit account yet. Sign in to the same account in Recipix.'
         : e instanceof Error
           ? e.message
           : String(e);

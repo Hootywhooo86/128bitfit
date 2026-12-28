@@ -146,7 +146,7 @@ export default function CustomHubScreen() {
         recipes.map((f) => <FoodRow key={f.id} food={f} busy={logging === f.id} onLog={logOne} />)
       )}
 
-      <Label>FROM BITRECIPE</Label>
+      <Label>FROM RECIPIX</Label>
       <BitrecipeSection
         state={fromBitrecipe}
         onOpen={(id) => router.push(`/fuel/bitrecipe?id=${encodeURIComponent(id)}`)}
@@ -182,7 +182,7 @@ function BitrecipeSection({
     return (
       <>
         <Note>
-          Recipes you save in bitrecipe show up here. Sign in to the same 128bit account in both apps.
+          Recipes you save in Recipix show up here. Sign in to the same 128bit account in both apps.
         </Note>
         <MenuRow icon="⌂" name="Sign in to the 128bit family account" onPress={onSignIn} />
       </>
@@ -192,10 +192,10 @@ function BitrecipeSection({
   const done = state.entries.length - waiting.length;
   return (
     <>
-      {state.pulling && state.entries.length === 0 ? <Note>Checking bitrecipe…</Note> : null}
+      {state.pulling && state.entries.length === 0 ? <Note>Checking Recipix…</Note> : null}
       {!state.pulling && state.error ? <Note>{state.error}</Note> : null}
       {!state.pulling && !state.error && state.entries.length === 0 ? (
-        <Note>No recipes saved in bitrecipe yet.</Note>
+        <Note>No recipes saved in Recipix yet.</Note>
       ) : null}
       {waiting.map((e) => (
         <MenuRow
@@ -204,7 +204,7 @@ function BitrecipeSection({
           name={e.recipe.title}
           sub={
             e.status === 'changed'
-              ? 'Changed in bitrecipe since you added it — add the new version'
+              ? 'Changed in Recipix since you added it — add the new version'
               : `${e.recipe.ingredients.length} ingredients · makes ${e.recipe.servings} — tap to add`
           }
           onPress={() => onOpen(e.recipe.id)}
