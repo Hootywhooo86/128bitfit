@@ -24,6 +24,10 @@ const GREYS = {
   shorts: '#242424',
   shoe: '#34343a',
   sole: '#b4b4b8',
+  // Gym equipment, in the exercise animations. Grey like everything that is not data.
+  pad: '#4c4c50',
+  metal: '#84848a',
+  iron: '#2e2e34',
 } as const;
 
 export type Paint = keyof typeof GREYS | Exclude<LoadLevel, 'none'>;
@@ -78,6 +82,17 @@ export function rampFor(paint: Paint): string[] {
     cache.set(paint, r);
   }
   return r;
+}
+
+/** The same shading for a colour the user picked, such as the accent. */
+export function rampOf(hex: string): string[] {
+  return ramp(hex, TONES, 0.34, 0.15, 0);
+}
+
+/** `k` of the way from one colour to another. */
+export function blend(from: string, to: string, k: number): string {
+  const at = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map((i) => Math.round(at(from, i) + (at(to, i) - at(from, i)) * k).toString(16).padStart(2, '0')).join('');
 }
 
 /** The thin seams between muscles. */

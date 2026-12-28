@@ -21,6 +21,8 @@ import { activeWorkoutStyles as styles } from './active-styles';
 import type { Suggestion } from '@/lib/progression';
 import { SetRow } from './SetRow';
 import { PixelReveal } from '@/components/fx/PixelReveal';
+import { LiveMove } from './LiveMove';
+import { moveFor } from '@/lib/exercise-moves/moves';
 
 export function ExerciseCard({
   se,
@@ -28,6 +30,7 @@ export function ExerciseCard({
   total,
   units,
   isCurrent,
+  tallyVersion,
   onSetCurrent,
   onHow,
   onAddPhoto,
@@ -55,6 +58,8 @@ export function ExerciseCard({
   total: number;
   units: WeightUnit;
   isCurrent: boolean;
+  /** Changes whenever a set anywhere in the workout is ticked or unticked. */
+  tallyVersion: string;
   onSetCurrent: () => void;
   onHow: () => void;
   /** Your own exercise with no picture: open it to take or pick one. */
@@ -99,7 +104,8 @@ export function ExerciseCard({
   const imageSource = imageFailed ? null : exerciseImageSource(se.image);
   // One you made, with no picture yet: offer to add one rather than show a
   // grey tile with its initials.
-  const canAddPhoto = !imageSource && isUserExercise(se.category);
+  const move = moveFor(se.exerciseName);
+  const canAddPhoto = !move && !imageSource && isUserExercise(se.category);
   // Barbell lifts: what to load for the next set still to do. One line,
   // read-only, so logging a set is exactly as fast as before.
   const nextSet = se.sets.find((st) => !st.completed);
@@ -182,10 +188,12 @@ export function ExerciseCard({
         )}
       </View>
 
-      {/* The library's own picture of the movement, on the exercise in hand. */}
+      {/* The exercise in hand: our figure doing it, or the library's picture. */}
       {isCurrent ? (
         <Pressable style={styles.photoPanel} onPress={canAddPhoto ? onAddPhoto : onHow}>
-          {imageSource ? (
+          {move ? (
+            <LiveMove move={move} sessionId={se.sessionId} version={tallyVersion} />
+          ) : imageSource ? (
             <Image
               source={imageSource}
               style={styles.photoImage}

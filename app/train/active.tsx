@@ -219,6 +219,10 @@ export default function ActiveWorkoutScreen() {
   };
 
   const supersetTags = supersetLabels(workout?.exercises ?? []);
+  // Changes whenever a set is ticked or unticked, or an exercise swapped.
+  const tallyVersion = (workout?.exercises ?? [])
+    .map((ex) => `${ex.exerciseId}:${ex.sets.filter((st) => st.completed).length}`)
+    .join(',');
 
   const onFinish = () => {
     Alert.alert('Finish workout?', finishNote(workout?.exercises.flatMap((ex) => ex.sets) ?? []), [
@@ -390,9 +394,7 @@ export default function ActiveWorkoutScreen() {
           <WorkoutMuscleCard
             compact
             sessionId={sessionId}
-            version={workout.exercises
-              .map((ex) => `${ex.exerciseId}:${ex.sets.filter((st) => st.completed).length}`)
-              .join(',')}
+            version={tallyVersion}
           />
           {workout.exercises.length === 0 ? (
             <Text style={styles.empty}>
@@ -407,6 +409,7 @@ export default function ActiveWorkoutScreen() {
                 total={workout.exercises.length}
                 units={units}
                 isCurrent={se.id === currentExerciseId}
+                tallyVersion={tallyVersion}
                 onSetCurrent={() => setCurrentExerciseId(se.id)}
                 onHow={() => router.push({ pathname: '/exercise/[id]', params: { id: se.exerciseId } })}
                 onAddPhoto={() => router.push({ pathname: '/exercise/new', params: { id: se.exerciseId } })}

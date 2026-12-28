@@ -50,3 +50,6 @@ expo-env.d.ts
 # RepDB bundle — built by scripts/build-repdb.mjs, never committed (licence forbids
 # republishing the dataset, and this repository is public).
 /generated
+
+# Python
+__pycache__/
