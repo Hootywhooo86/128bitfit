@@ -12,7 +12,7 @@ import {
   type WorkoutSummary,
 } from '@/db/workout-queries';
 import { describeLastRun, routineSummary } from '@/lib/routine-summary';
-import { colors } from '@/lib/theme';
+import { colors, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 /**
@@ -168,6 +168,6 @@ export default function StartWorkoutScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   center: { paddingVertical: 80, alignItems: 'center' },
-});
+}));

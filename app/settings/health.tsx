@@ -4,7 +4,7 @@ import { Card, Note, Screen } from '@/components/ui';
 import { diagnoseDetected } from '@/db/detected-queries';
 import { diagnoseHealth, health } from '@/lib/health';
 import { formatReport, type DiagnosticStep } from '@/lib/health/diagnose';
-import { colors, fonts, spacing } from '@/lib/theme';
+import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 import { HEALTH_APP } from '@/lib/health/platform';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
@@ -96,7 +96,7 @@ export default function HealthDiagnosticsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   center: { paddingVertical: 60, alignItems: 'center' },
   row: {
     flexDirection: 'row',
@@ -121,4 +121,4 @@ const s = StyleSheet.create({
     borderColor: colors.border,
   },
   btnT: { color: colors.text, fontSize: 14, fontFamily: fonts.bodySemi },
-});
+}));

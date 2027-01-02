@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { colors, fonts } from '@/lib/theme';
+import { colors, fonts, themedStyles } from '@/lib/theme';
 
 /**
  * The calorie ring from prototype/app-shell.html `.rwrap` — a stroked arc with
@@ -53,7 +53,7 @@ export function CalorieRing({
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   mid: { alignItems: 'center', justifyContent: 'center' },
   b: { fontSize: 25, fontFamily: fonts.bodyBold, color: colors.text, letterSpacing: -1 },
   small: {
@@ -63,4 +63,4 @@ const s = StyleSheet.create({
     letterSpacing: 1,
     marginTop: 5,
   },
-});
+}));

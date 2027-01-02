@@ -19,7 +19,7 @@ import {
 import type { Routine, WorkoutSession } from '@/db/schema';
 import { planFor, sessionsPerWeek, type WeekPlan } from '@/lib/schedule';
 import { parsePass } from '@/lib/gym-pass';
-import { colors } from '@/lib/theme';
+import { colors, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 function gymPassSaved(raw: string | null): boolean {
@@ -99,7 +99,7 @@ export default function TrainScreen() {
 
   if (!ready || loading) {
     return (
-      <Screen section="Train">
+      <Screen tab="train" section="Train">
         <View style={styles.center}>
           <PixelSpinner color={colors.accent} />
         </View>
@@ -111,7 +111,7 @@ export default function TrainScreen() {
   // An unread log must not pass for an empty one.
   if (error) {
     return (
-      <Screen section="Train" onRefresh={() => void refresh()}>
+      <Screen tab="train" section="Train" onRefresh={() => void refresh()}>
         <Note>Could not read your training: {error}. Pull down to try again.</Note>
       </Screen>
     );
@@ -124,7 +124,7 @@ export default function TrainScreen() {
   const programLine = program && programT ? programHeadline(programT, programWeek(program, new Date())) : null;
 
   return (
-    <Screen section="Train">
+    <Screen tab="train" section="Train">
       {inProgress ? (
         <SessionCard
           title="SESSION IN PROGRESS"
@@ -266,6 +266,6 @@ export default function TrainScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   center: { paddingVertical: 80, alignItems: 'center' },
-});
+}));

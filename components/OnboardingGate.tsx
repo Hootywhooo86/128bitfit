@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DatabaseProvider';
 import { isOnboardingComplete } from '@/db/settings-queries';
-import { colors } from '@/lib/theme';
+import { colors, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 /**
@@ -59,7 +59,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   fill: { flex: 1 },
   center: {
     flex: 1,
@@ -67,4 +67,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

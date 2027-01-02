@@ -50,7 +50,7 @@ export default function TabLayout() {
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bg },
         tabBarStyle: {
-          backgroundColor: '#080808',
+          backgroundColor: colors.bar,
           borderTopColor: colors.border,
           borderTopWidth: pixel.border,
           height: 74,
@@ -96,6 +96,6 @@ const s = themedStyles(() => StyleSheet.create({
   underTop: { width: pixel.unit * 12, height: pixel.unit, backgroundColor: 'transparent' },
   underBase: { width: pixel.unit * 16, height: pixel.unit, backgroundColor: 'transparent' },
   underOn: { backgroundColor: colors.accent },
-  bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#080808' },
+  bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bar },
   bgHi: { height: 1, backgroundColor: pixel.bevelHi },
 }));

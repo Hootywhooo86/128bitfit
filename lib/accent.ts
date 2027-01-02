@@ -5,10 +5,11 @@
  * progress fills and links — never the muscle-load scale and never
  * over-target red, which stay fixed in lib/theme.ts.
  *
- * Kept free of imports so the theme can read it without dragging the
+ * Kept free of imports (bar the style, which is the same) so the theme can read it without dragging the
  * database into every file that imports a colour.
  */
 import { useSyncExternalStore } from 'react';
+import { lookVersion, subscribeLook } from './look';
 
 export type AccentChoice = { name: string; hex: string };
 
@@ -150,13 +151,22 @@ export function applyAccent(hex: string): void {
 
 function subscribe(l: () => void) {
   listeners.add(l);
-  return () => listeners.delete(l);
+  const off = subscribeLook(l);
+  return () => {
+    listeners.delete(l);
+    off();
+  };
 }
+
+/** Changes whenever the accent or the app's style does. */
+export const paintVersion = () => version + lookVersion();
 
 /**
  * The current accent, re-rendering the caller when it changes. Components that
  * read `colors.accent` only need this if nothing else would re-render them.
+ * Also re-renders when the app's style changes, as the same things go stale.
  */
 export function useAccent(): string {
-  return useSyncExternalStore(subscribe, currentAccent, currentAccent);
+  useSyncExternalStore(subscribe, paintVersion, paintVersion);
+  return accent;
 }

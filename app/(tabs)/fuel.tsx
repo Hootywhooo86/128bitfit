@@ -35,7 +35,7 @@ import { refreshMealNudges } from '@/lib/nudge-notifications';
 import { say } from '@/lib/say';
 import { describeSnap, type Snap } from '@/lib/snaps';
 import { itemKey, remainingUsual, slotForHour, usualLabel, type UsualMeal } from '@/lib/usual-meals';
-import { colors, fonts, radius, spacing } from '@/lib/theme';
+import { colors, fonts, radius, spacing, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 /** A macro nobody recorded shows as a dash, never as 0. */
@@ -150,7 +150,7 @@ export default function FuelScreen() {
 
   if (error && !loading) {
     return (
-      <Screen section={describeFuelDay(day)} onRefresh={() => void refresh()}>
+      <Screen tab="fuel" section={describeFuelDay(day)} onRefresh={() => void refresh()}>
         <Note>Could not read that day: {error}. Pull down to try again.</Note>
       </Screen>
     );
@@ -158,7 +158,7 @@ export default function FuelScreen() {
 
   if (!ready || loading || !summary || summary.key !== dayKey(day)) {
     return (
-      <Screen section={describeFuelDay(day)}>
+      <Screen tab="fuel" section={describeFuelDay(day)}>
         <View style={s.center}>
           <PixelSpinner color={colors.accent} />
         </View>
@@ -184,7 +184,7 @@ export default function FuelScreen() {
   const nowUsual = isToday ? usualLeft(nowSlot) : null;
 
   return (
-    <Screen section={describeFuelDay(day)}>
+    <Screen tab="fuel" section={describeFuelDay(day)}>
       <FastingCard />
       <DayStrip day={day} onChange={setDay} totals={totals} />
 
@@ -371,7 +371,7 @@ export default function FuelScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   center: { paddingVertical: 80, alignItems: 'center' },
   ringrow: { flexDirection: 'row', gap: 16, alignItems: 'center' },
   macros: { flex: 1, minWidth: 0 },
@@ -427,4 +427,4 @@ const s = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-});
+}));

@@ -12,8 +12,12 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { PixelFrame, PixelSegments } from '@/components/pixel/PixelFrame';
+import { TabBanner } from '@/components/crawler/TabBanner';
+import { PixelGrid } from '@/components/fx/PixelGrid';
 import { TopBar } from '@/components/TopBar';
 import { useAccent } from '@/lib/accent';
+import type { Tab } from '@/lib/crawler-lines';
+import { isCrawler, useLook } from '@/lib/look';
 import { CONTENT_MAX_WIDTH, colors, fonts, pixel, shade, spacing, themedStyles } from '@/lib/theme';
 
 /**
@@ -43,6 +47,7 @@ export function Screen({
   scroll = true,
   onRefresh,
   refreshing = false,
+  tab,
 }: {
   section: string;
   children: React.ReactNode;
@@ -52,13 +57,17 @@ export function Screen({
   /** Pull down to re-read. Omit on screens with nothing to re-read. */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** One of the four tabs: the Crawler style hangs its name over the door. */
+  tab?: Tab;
 }) {
   const router = useRouter();
-  // Keyed on the accent so a colour change repaints the screen's content
+  // Keyed on the accent and style so a change repaints the screen's content
   // without resetting navigation: styles are rebuilt on the remount.
-  const accent = useAccent();
+  const look = useLook();
+  const paint = `${useAccent()}:${look}`;
   const bar = (
     <TopBar
+      key={look}
       section={section}
       right={right}
       onBack={back ? () => (router.canGoBack() ? router.back() : router.replace('/')) : undefined}
@@ -75,7 +84,7 @@ export function Screen({
     return (
       <View style={s.screen}>
         {bar}
-        <View key={accent} style={[s.main, s.fill, s.noTabGap]}>{children}</View>
+        <View key={paint} style={[s.main, s.fill, s.noTabGap]}>{children}</View>
       </View>
     );
   }
@@ -83,7 +92,7 @@ export function Screen({
     <View style={s.screen}>
       {bar}
       <ScrollView
-        key={accent}
+        key={paint}
         style={s.screen}
         contentContainerStyle={s.main}
         keyboardShouldPersistTaps="handled"
@@ -101,17 +110,21 @@ export function Screen({
           ) : undefined
         }
       >
+        {tab && look === 'crawler' ? <TabBanner tab={tab} /> : null}
         {children}
       </ScrollView>
     </View>
   );
 }
 
+/** The Crawler style's marker beside a section label. */
+const SKULL = ['.#####.', '#######', '#..#..#', '#..#..#', '###.###', '.#####.', '.#.#.#.'];
+
 /** `.lbl` — the pixel section label above a block, led by one square pixel. */
 export function Label({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return (
     <View style={[s.lblWrap, style]}>
-      <View style={s.lblPip} />
+      {isCrawler() ? <PixelGrid rows={SKULL} palette={{ '#': colors.textMuted }} px={1.5} /> : <View style={s.lblPip} />}
       <Text style={s.lbl}>{children}</Text>
     </View>
   );
@@ -126,6 +139,7 @@ function BoxFrame({ pressed = false, texture }: { pressed?: boolean; texture?: b
       hi={pixel.bevelHi}
       lo={pixel.bevelLo}
       texture={texture}
+      rivets
     />
   );
 }
@@ -281,6 +295,7 @@ export function SessionCard({
         hi={pixel.bevelHi}
         lo={pixel.bevelLo}
         texture
+        rivets
       />
       <Text style={s.sessN}>{title}</Text>
       <Text style={s.sessS}>{sub}</Text>

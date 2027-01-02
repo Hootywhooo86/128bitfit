@@ -16,7 +16,7 @@ import {
   formatOptionalKcal,
   optionalNutrientsPerServing,
 } from '@/lib/nutrition';
-import { colors, fonts, spacing } from '@/lib/theme';
+import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 /**
@@ -213,7 +213,7 @@ function FoodRow({
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   center: { paddingVertical: 80, alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { color: colors.text, fontSize: 15, fontFamily: fonts.bodySemi },
@@ -228,4 +228,4 @@ const s = StyleSheet.create({
     paddingVertical: 9,
   },
   logT: { color: colors.text, fontSize: 12.5, fontFamily: fonts.bodySemi },
-});
+}));

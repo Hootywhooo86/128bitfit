@@ -37,7 +37,7 @@ import type { WeightUnit } from '@/db/settings-queries';
 import type { DistanceUnit } from '@/lib/cardio';
 import type { WeeklyRecap } from '@/lib/weekly-recap';
 import { cosmetic, DEFAULT_LOOK } from '@/lib/game/cosmetics';
-import { colors, fonts, radius, spacing } from '@/lib/theme';
+import { colors, fonts, radius, spacing, themedStyles } from '@/lib/theme';
 import { useFamilySync } from '@/lib/family/use-family-sync';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
@@ -184,7 +184,7 @@ export default function HomeScreen() {
 
   if (!ready || loading) {
     return (
-      <Screen section="Home">
+      <Screen tab="home" section="Home">
         <View style={s.center}>
           <PixelSpinner color={colors.accent} />
         </View>
@@ -198,7 +198,7 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen section="Home" onRefresh={pullToRefresh} refreshing={refreshing}>
+      <Screen tab="home" section="Home" onRefresh={pullToRefresh} refreshing={refreshing}>
         <SessionCard
           title={inProgress ? 'SESSION IN PROGRESS' : 'START TRAINING'}
           sub={
@@ -365,7 +365,7 @@ function HomeMuscleMap({ tally, onOpen }: { tally: MuscleTally; onOpen: () => vo
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   center: { paddingVertical: 80, alignItems: 'center' },
   todayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   refreshBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -407,4 +407,4 @@ const s = StyleSheet.create({
   pct: { fontSize: 30, fontFamily: fonts.bodyBold, color: colors.text, letterSpacing: -1.2 },
   rem: { fontSize: 12.5, color: colors.textMuted, fontFamily: fonts.body },
   note: { fontSize: 12.5, color: colors.textDim, fontFamily: fonts.body, lineHeight: 18 },
-});
+}));

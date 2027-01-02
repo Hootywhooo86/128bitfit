@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { colors } from '@/lib/theme';
+import { colors, themedStyles } from '@/lib/theme';
 
 /**
  * One drag bar for the custom colour picker: a gradient track and a knob.
@@ -70,7 +70,7 @@ export function ColorSlider({
 
 const KNOB = 22;
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   wrap: { height: 32, justifyContent: 'center', marginVertical: 6 },
   track: { height: 14, borderRadius: 7, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   knob: {
@@ -84,4 +84,4 @@ const s = StyleSheet.create({
   },
   // A dark ring inside the white one, so the knob shows on a white track too.
   knobInner: { flex: 1, borderRadius: KNOB / 2, borderWidth: 2, borderColor: '#000000' },
-});
+}));

@@ -6,6 +6,7 @@
  * ticked, exactly as the muscle map does. Outside one there are no sets to
  * count, so the accent says which muscles the exercise works.
  */
+import { currentLook } from '@/lib/look';
 import { blend, rampFor, rampOf, type Paint } from '@/lib/muscle-figure/colour';
 import { runsToPaths, type Paths } from '@/lib/muscle-figure/figure3d';
 import { loadLevel, MUSCLE_GROUPS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
@@ -15,7 +16,7 @@ export type MovePaint = { key: string; muscles: Record<MuscleGroup, string[]> };
 export type MoveFrames = { width: number; height: number; tones: number; materials: string[]; frames: string[] };
 
 const build = (key: string, ramp: (m: MuscleGroup) => string[]): MovePaint => ({
-  key,
+  key: `${currentLook()}:${key}`,
   muscles: Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, ramp(m)])) as Record<MuscleGroup, string[]>,
 });
 

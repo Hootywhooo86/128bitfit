@@ -9,26 +9,58 @@
  * The one exception is the accent, which the user picks (lib/accent.ts) and
  * which is read live through the getters below.
  */
-import { accentVersion, currentAccent, currentOnAccent } from './accent';
+import { currentAccent, currentOnAccent, paintVersion } from './accent';
+import { isCrawler } from './look';
+
+/** The greys of each style. Crawler's lean cool, like stone; none is a data colour. */
+const CHROME = {
+  classic: {
+    bg: '#000000', surface: '#0d0d0d', surfaceAlt: '#171717', track: '#212121', border: '#242424', borderBright: '#3a3a3a',
+    text: '#ffffff', textMuted: '#8c8c8c', textDim: '#575757', chip: '#171717', bar: '#080808',
+  },
+  crawler: {
+    bg: '#07080a', surface: '#15171c', surfaceAlt: '#1d2026', track: '#2a2e36', border: '#3b404a', borderBright: '#626976',
+    text: '#f4f4f6', textMuted: '#a4a9b4', textDim: '#7c828e', chip: '#22252c', bar: '#101216',
+  },
+} as const;
+const chrome = () => (isCrawler() ? CHROME.crawler : CHROME.classic);
 
 export const colors = {
-  bg: '#000000',
+  get bg(): string {
+    return chrome().bg;
+  },
   /** --card */
-  surface: '#0d0d0d',
+  get surface(): string {
+    return chrome().surface;
+  },
   /** --card2 */
-  surfaceAlt: '#171717',
+  get surfaceAlt(): string {
+    return chrome().surfaceAlt;
+  },
   /** --card3, the track behind a bar */
-  track: '#212121',
+  get track(): string {
+    return chrome().track;
+  },
   /** --line */
-  border: '#242424',
+  get border(): string {
+    return chrome().border;
+  },
   /** --line2, the border of something focused or pressed */
-  borderBright: '#3a3a3a',
+  get borderBright(): string {
+    return chrome().borderBright;
+  },
   /** --fg */
-  text: '#ffffff',
+  get text(): string {
+    return chrome().text;
+  },
   /** --muted */
-  textMuted: '#8c8c8c',
+  get textMuted(): string {
+    return chrome().textMuted;
+  },
   /** --dim: labels, captions, anything secondary to muted */
-  textDim: '#575757',
+  get textDim(): string {
+    return chrome().textDim;
+  },
   /** User-selectable. Buttons, highlights, active tabs, progress fills, links — never data. */
   get accent(): string {
     return currentAccent();
@@ -37,12 +69,18 @@ export const colors = {
   get onAccent(): string {
     return currentOnAccent();
   },
-  chip: '#171717',
+  get chip(): string {
+    return chrome().chip;
+  },
   get chipActive(): string {
     return currentAccent();
   },
   get chipActiveText(): string {
     return currentOnAccent();
+  },
+  /** The tab bar's face. */
+  get bar(): string {
+    return chrome().bar;
   },
   /** Over target. The prototype's --warn. */
   danger: '#ff4d6d',
@@ -116,14 +154,22 @@ export const radius = {
 export const pixel = {
   unit: 2,
   /** Frame border thickness. */
-  border: 2,
+  get border(): number {
+    return isCrawler() ? 3 : 2;
+  },
   /** How far each corner is cut in — one art pixel, the classic stepped box. */
-  step: 2,
+  get step(): number {
+    return isCrawler() ? 3 : 2;
+  },
   /** How far a pressed control drops. Replaces the opacity fade. */
   press: 2,
   /** The 1dp bevel just inside a frame: lit along the top, shaded along the bottom. */
-  bevelHi: '#1f1f1f',
-  bevelLo: '#050505',
+  get bevelHi(): string {
+    return isCrawler() ? '#454b57' : '#1f1f1f';
+  },
+  get bevelLo(): string {
+    return isCrawler() ? '#08090b' : '#050505';
+  },
   /**
    * Scanline texture on the few surfaces that opt in (the session card, the
    * top bar). One SVG pattern per surface, so it is cheap; set false to turn
@@ -159,7 +205,7 @@ export function shade(hex: string, amount: number): string {
 export const CONTENT_MAX_WIDTH = 640;
 
 /**
- * Styles that read the accent, rebuilt when it changes.
+ * Styles that read the accent, rebuilt when it or the app's style changes.
  *
  * `StyleSheet.create` runs once, when a file is first loaded, so a style
  * written as `{ backgroundColor: colors.accent }` would keep whatever the
@@ -170,9 +216,9 @@ export function themedStyles<T extends object>(factory: () => T): T {
   let built: T | null = null;
   let builtFor = -1;
   const current = (): T => {
-    if (!built || builtFor !== accentVersion()) {
+    if (!built || builtFor !== paintVersion()) {
       built = factory();
-      builtFor = accentVersion();
+      builtFor = paintVersion();
     }
     return built;
   };

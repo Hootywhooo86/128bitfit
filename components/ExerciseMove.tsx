@@ -2,9 +2,11 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { InteractionManager, PixelRatio, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { CRAWLER_FRAMES } from '@/lib/exercise-moves/crawler-frames';
 import type { Move } from '@/lib/exercise-moves/moves';
 import { movePaths, type MoveFrames, type MovePaint } from '@/lib/exercise-moves/paint';
 import { FRAME_MS, playOrder } from '@/lib/exercise-moves/play';
+import { useLook } from '@/lib/look';
 import { useReduceMotion } from '@/lib/motion';
 
 /**
@@ -35,6 +37,7 @@ export function ExerciseMove({
   const [tick, setTick] = useState(0);
   const [focused, setFocused] = useState(true);
   const still = useReduceMotion();
+  const look = useLook();
 
   useFocusEffect(
     useCallback(() => {
@@ -45,11 +48,11 @@ export function ExerciseMove({
 
   useEffect(() => {
     const task = InteractionManager.runAfterInteractions(() => {
-      setData(move.load());
+      setData((look === 'crawler' ? (CRAWLER_FRAMES[move.id] ?? move.load) : move.load)());
       setReady(1);
     });
     return () => task.cancel();
-  }, [move]);
+  }, [move, look]);
 
   const count = data?.frames.length ?? 0;
   useEffect(() => {

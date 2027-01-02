@@ -5,7 +5,7 @@ import { PixelTrophy } from '@/components/PixelTrophy';
 import { Card, Label, Note, Screen } from '@/components/ui';
 import { useDb } from '@/db/DatabaseProvider';
 import { listPersonalRecords, type ExerciseBest } from '@/db/workout-queries';
-import { colors, fonts } from '@/lib/theme';
+import { colors, fonts, themedStyles } from '@/lib/theme';
 import { PixelSpinner } from '@/components/fx/PixelSpinner';
 
 /**
@@ -100,7 +100,7 @@ const fmt = (n: number | null) => {
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
 };
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   center: { paddingVertical: 80, alignItems: 'center' },
   name: {
     color: colors.textMuted,
@@ -112,4 +112,4 @@ const s = StyleSheet.create({
   bestRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   best: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.6 },
   meta: { color: colors.textMuted, fontSize: 12.5, lineHeight: 18, marginTop: 5 },
-});
+}));

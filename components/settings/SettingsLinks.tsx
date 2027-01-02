@@ -2,6 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { accentName } from '@/lib/accent';
 import { HEALTH_APP } from '@/lib/health/platform';
+import { LOOK_NAMES, useLook } from '@/lib/look';
 import { colors } from '@/lib/theme';
 import { settingsStyles as styles } from './settings-styles';
 
@@ -20,14 +21,15 @@ function LinkCard({ href, title, sub, dot }: { href: Href; title: string; sub: s
 
 /** The cards that open Settings' own sub-screens. */
 export function SettingsLinks() {
+  const look = useLook();
   return (
     <>
       <LinkCard href="/settings/family" title="128bit family" sub="One account for Play, Tracker and FIT →" />
       <LinkCard href="/settings/privacy" title="Privacy & health data" sub="What is stored, what leaves the device →" />
       <LinkCard
         href="/settings/theme"
-        title="Theme colour"
-        sub={`${accentName(colors.accent)} · free, all of them →`}
+        title="Style and colour"
+        sub={`${LOOK_NAMES[look]} · ${accentName(colors.accent)} · all free →`}
         dot
       />
       <LinkCard href="/settings/map" title="Map" sub="Dark or light, km or miles, route colours →" />

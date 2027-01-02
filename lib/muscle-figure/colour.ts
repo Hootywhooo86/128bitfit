@@ -7,6 +7,7 @@
  * highlights a few degrees warmer, so a ramp reads as lit rather than as the
  * same colour made darker and lighter.
  */
+import { currentLook, type AppLook } from '@/lib/look';
 import type { LoadLevel } from '@/lib/muscle-load';
 
 /** Same values as `muscleHeat` in lib/theme, which this pure module cannot import. */
@@ -28,7 +29,24 @@ const GREYS = {
   pad: '#4c4c50',
   metal: '#84848a',
   iron: '#2e2e34',
+  // Clothes, worn in the Crawler style only.
+  cloth: '#3a3f4c',
+  leather: '#54443a',
+  wrap: '#8f8b82',
+  buckle: '#8a8f98',
+  band: '#3c4a58',
 } as const;
+
+/** The same figure by torchlight: stone greys, and a darker beard. */
+const CRAWLER_GREYS: Partial<Record<keyof typeof GREYS, string>> = {
+  muscle: '#3b3f48',
+  skin: '#74747a',
+  head: '#74747a',
+  hair: '#212227',
+  shorts: '#292c34',
+  sole: '#7c7f86',
+  pad: '#4b433e',
+};
 
 export type Paint = keyof typeof GREYS | Exclude<LoadLevel, 'none'>;
 
@@ -70,15 +88,18 @@ function ramp(base: string, n: number, down: number, up: number, shift: number):
   });
 }
 
-const cache = new Map<Paint, string[]>();
+const caches: Record<AppLook, Map<Paint, string[]>> = { classic: new Map(), crawler: new Map() };
 
 /** `TONES` colours for a paint, darkest first. */
 export function rampFor(paint: Paint): string[] {
+  const look = currentLook();
+  const cache = caches[look];
+  const grey = (k: keyof typeof GREYS): string => (look === 'crawler' && CRAWLER_GREYS[k]) || GREYS[k];
   let r = cache.get(paint);
   if (!r) {
     if (paint in HEAT) r = ramp(HEAT[paint as keyof typeof HEAT], TONES, 0.3, 0.17, 12);
-    else if (paint === 'muscle') r = ramp(GREYS.muscle, TONES, 0.17, 0.13, 0);
-    else r = ramp(GREYS[paint as keyof typeof GREYS], TONES, 0.2, 0.18, 0);
+    else if (paint === 'muscle') r = ramp(grey('muscle'), TONES, 0.17, 0.13, 0);
+    else r = ramp(grey(paint as keyof typeof GREYS), TONES, 0.2, 0.18, 0);
     cache.set(paint, r);
   }
   return r;

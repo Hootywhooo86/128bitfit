@@ -4,9 +4,11 @@ import { iconForGlyph } from '@/lib/pixel-icons';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WordArt } from '@/components/crawler/WordArt';
+import { useLook } from '@/lib/look';
 import { PixelFrame } from '@/components/pixel/PixelFrame';
 import { PixelTexture } from '@/components/pixel/PixelTexture';
-import { colors, fonts, pixel } from '@/lib/theme';
+import { colors, fonts, pixel, themedStyles } from '@/lib/theme';
 
 /**
  * The app's top bar, from prototype/app-shell.html `.bar`.
@@ -32,6 +34,7 @@ export function TopBar({
 }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const crawler = useLook() === 'crawler';
 
   return (
     <View style={[s.bar, { paddingTop: insets.top, height: 62 + insets.top }]}>
@@ -50,8 +53,14 @@ export function TopBar({
             hi={pixel.bevelHi}
             lo={pixel.bevelLo}
           />
-          <Image source={require('@/assets/brand/logo-topbar.png')} style={s.logo} />
-          <Text style={s.ttl}>FITPIX</Text>
+          {crawler ? (
+            <WordArt word="FITPIX" height={20} />
+          ) : (
+            <>
+              <Image source={require('@/assets/brand/logo-topbar.png')} style={s.logo} />
+              <Text style={s.ttl}>FITPIX</Text>
+            </>
+          )}
         </View>
         <Text style={s.sub}>{section.toUpperCase()}</Text>
       </View>
@@ -95,7 +104,7 @@ function BarKey({ glyph, label, onPress }: { glyph: string; label: string; onPre
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,4 +145,4 @@ const s = StyleSheet.create({
     marginTop: 4,
     letterSpacing: 1.5,
   },
-});
+}));

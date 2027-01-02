@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { IMAGE_H, IMAGE_W, muscleAt, paint, toPaths, type Eyes } from '@/lib/muscle-figure/figure';
+import { FRAME_COUNT, framePaths, muscleAtFrame } from '@/lib/muscle-figure/figure3d';
+import { isCrawler, useLook } from '@/lib/look';
 import type { View as Side } from '@/lib/muscle-figure/shapes';
 import { MUSCLE_GROUPS, MUSCLE_LABELS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
 import { useReduceMotion } from '@/lib/motion';
@@ -44,7 +46,9 @@ export function PixelMuscleMap({
   const key = `${MUSCLE_GROUPS.map((m) => tally[m]).join(',')}|${[...flash].join(',')}`;
 
   const onTap = (side: Side) => (e: GestureResponderEvent) => {
-    const m = muscleAt(side, e.nativeEvent.locationX / cell, e.nativeEvent.locationY / cell);
+    const x = e.nativeEvent.locationX / cell;
+    const y = e.nativeEvent.locationY / cell;
+    const m = isCrawler() ? muscleAtFrame('stand', FACING[side], x - 1, y) : muscleAt(side, x, y);
     setPicked((prev) => (m && prev !== m ? m : null));
   };
 
@@ -86,6 +90,8 @@ export function PixelMuscleMap({
   );
 }
 
+/** Which turn of the 3D figure faces each way. */
+const FACING: Record<Side, number> = { front: 0, back: FRAME_COUNT / 2 };
 const FLASH_MS = 120;
 const NO_FLASH: ReadonlySet<MuscleGroup> = new Set();
 
@@ -152,12 +158,18 @@ const Figure = React.memo(
     cell: number;
     onPress: (e: GestureResponderEvent) => void;
   }) {
-    const paths = useMemo(() => toPaths(paint(side, tally, { flash, eyes })), [side, tally, flash, eyes]);
+    const crawler = useLook() === 'crawler';
+    // The Crawler man is the 3D one in his gear, seen from the front and the back.
+    const paths = useMemo(
+      () => (crawler ? framePaths('stand', FACING[side], tally) : toPaths(paint(side, tally, { flash, eyes }))),
+      [crawler, side, tally, flash, eyes]
+    );
+    const box = crawler ? `-1 0 ${IMAGE_W} ${IMAGE_H}` : `0 0 ${IMAGE_W} ${IMAGE_H}`;
     return (
       <Pressable onPress={onPress} accessibilityRole="image" accessibilityLabel={`Muscle map, ${side}`}>
         {/* Touches land on the Pressable, so locationX counts from the figure's corner, not a shape's. */}
         <View style={styles.noTouch}>
-          <Svg width={IMAGE_W * cell} height={IMAGE_H * cell} viewBox={`0 0 ${IMAGE_W} ${IMAGE_H}`}>
+          <Svg width={IMAGE_W * cell} height={IMAGE_H * cell} viewBox={box}>
             {paths.map((p) => (
               <Path key={p.colour} d={p.d} fill={p.colour} />
             ))}

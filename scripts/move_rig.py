@@ -10,11 +10,13 @@ y = 124.6. One unit is about 1.45 cm.
 """
 import importlib.util
 import os
+import sys
 
 import numpy as np
 
 _spec = importlib.util.spec_from_file_location('figure3d', os.path.join(os.path.dirname(__file__), 'build-figure-3d.py'))
 fig = importlib.util.module_from_spec(_spec)
+sys.modules['figure3d'] = fig
 _spec.loader.exec_module(fig)
 rot, prim = fig.rot, fig.prim
 
@@ -31,24 +33,21 @@ lean = lambda deg: rot('x', -np.radians(deg))
 """Rotation that tips the figure forward by `deg`; negative tips it back."""
 
 
-def bone(name):
-    return [p for g in (fig.T,) for p in g if p[1] in name or p[1].split(':')[0] in name]
-
-
 def split_torso():
     """Which bone each piece of the trunk and leg belongs to."""
     out = {k: [] for k in ('head', 'neck', 'chest', 'mid', 'pelvis', 'glute', 'thigh', 'knee', 'shank', 'foot')}
     for p in fig.T:
         g = p[1].split(':')[0]
         y = p[2][1]
-        if g in ('head', 'hair'): k = 'head'
+        if g in ('head', 'hair', 'band'): k = 'head'
         elif g == 'neck': k = 'neck'
         elif p[1] == 'skin:knee' or p[1] == 'skin:cap': k = 'knee'
         elif g in ('thigh', 'quadriceps', 'hamstrings', 'adductors'): k = 'thigh'
         elif g == 'shorts': k = 'pelvis' if p[0] == 'e' else 'thigh'
         elif g in ('glutes', 'abductors'): k = 'glute'
         elif g in ('calves', 'sock'): k = 'shank'
-        elif g in ('shoe', 'sole'): k = 'foot'
+        elif g in ('shoe', 'sole') or (g in ('leather', 'buckle') and y > 110): k = 'foot'
+        elif g in ('leather', 'buckle', 'cloth') and y > 55: k = 'pelvis'
         elif p[1] in ('abs2', 'abs3', 'abdominals:obl') or (g == 'core' and y > 45): k = 'mid'
         else: k = 'chest'
         out[k].append(p)
@@ -162,11 +161,6 @@ class Body:
             add('shank', PARTS['shank'], Rs, KNEE, k, s)
             add('foot', PARTS['foot'], between(V(0, 0, 1), V(0, -1, 0), V(*g['toe']), V(*g['top'])), ANKLE, an, s)
             if s == 1: self.joints = dict(shoulder=sh, elbow=e, hand=h, hip=hp, knee=k, ankle=an)
-
-
-def ball_of(bones_foot, side=1):
-    _, _, R, c0, c1, _ = bones_foot
-    return R @ (BALL - c0) + c1
 
 
 def reach(prims, fold):

@@ -5,6 +5,7 @@ import { HEAT, rampFor } from '@/lib/muscle-figure/colour';
 import { MUSCLE_GROUPS, tallyMuscleSets } from '@/lib/muscle-load';
 import { moveFor, MOVES, plainName } from './moves';
 import { heatPaint, movePaths, workedPaint } from './paint';
+import { CRAWLER_FRAMES } from './crawler-frames';
 import { playOrder } from './play';
 
 const load = async (id: string) => (await import(`./frames/${id}.json`)).default;
@@ -33,6 +34,9 @@ describe('the frames', () => {
   it('has exactly one file per exercise', () => {
     const files = readdirSync(join(__dirname, 'frames')).map((f) => f.replace('.json', '')).sort();
     expect(files).toEqual(MOVES.map((m) => m.id).sort());
+    const dressed = readdirSync(join(__dirname, 'frames-crawler')).map((f) => f.replace('.json', '')).sort();
+    expect(dressed).toEqual(files);
+    expect(Object.keys(CRAWLER_FRAMES).sort()).toEqual(files);
   });
 
   it.each(MOVES.map((m) => m.id))('%s unpacks to whole frames that move', async (id) => {

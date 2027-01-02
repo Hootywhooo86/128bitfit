@@ -5,6 +5,7 @@ import migrations from '../drizzle/migrations';
 import { colors, spacing, themedStyles } from '../lib/theme';
 import { loadAccent } from './accent-settings';
 import { db } from './client';
+import { loadLook } from './look-settings';
 import { ensureIndexes, getCounts, importBundledData, type ImportProgress } from './import';
 
 type DbContextValue = {
@@ -48,7 +49,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         // Before the first screen draws, so it never flashes the default.
         // A failed read keeps the default rather than blocking the app.
-        await loadAccent().catch(() => undefined);
+        await Promise.all([loadAccent().catch(() => undefined), loadLook().catch(() => undefined)]);
         if (cancelled) return;
         setExerciseCount(result.exerciseCount);
         setFoodCount(result.foodCount);

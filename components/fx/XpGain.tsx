@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { barBlocks } from '@/lib/fx-sprites';
 import { MAX_XP_SETS_PER_SESSION, type LevelProgress } from '@/lib/game/xp';
 import { useFrames, useReduceMotion } from '@/lib/motion';
-import { colors, fonts, spacing } from '@/lib/theme';
+import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 
 const BLOCKS = 16;
 /** Where the +N XP sits per frame as it floats up into place: whole points. */
@@ -67,7 +67,7 @@ export function XpGain({
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   wrap: {
     borderWidth: 2,
     borderColor: colors.borderBright,
@@ -82,4 +82,4 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 2, padding: 2, borderWidth: 2, borderColor: colors.borderBright },
   block: { flex: 1, height: 10 },
   sub: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-});
+}));

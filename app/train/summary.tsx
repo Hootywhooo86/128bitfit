@@ -14,7 +14,10 @@ import { PixelTrophy } from '@/components/PixelTrophy';
 import { HeartRateCard } from '@/components/HeartRateCard';
 import { WorkoutMuscleCard } from '@/components/workout/WorkoutMuscleCard';
 import { offerBreakdown } from '@/lib/ai-breakdown';
+import { WordArt } from '@/components/crawler/WordArt';
 import { useAccent } from '@/lib/accent';
+import { FLOOR_LINES, lineFor } from '@/lib/crawler-lines';
+import { useLook } from '@/lib/look';
 import { useFrames, useReduceMotion } from '@/lib/motion';
 import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 import { GameNews } from '@/components/game/GameNews';
@@ -57,6 +60,7 @@ export default function WorkoutSummaryScreen() {
   // types itself in, then the numbers count up like a score. Opened again
   // from history it is just the summary.
   const accent = useAccent();
+  const crawler = useLook() === 'crawler';
   const still = useReduceMotion();
   const celebrate = fresh === '1' && !still;
   const tick = useFrames(CLEAR_FRAMES, 45, celebrate && summary != null, false);
@@ -130,12 +134,19 @@ export default function WorkoutSummaryScreen() {
       <Stack.Screen options={{ title: 'Workout complete', headerBackVisible: false }} />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 48 }}>
         {fresh === '1' ? (
+          crawler ? (
+            <View style={styles.floor}>
+              <WordArt word="FLOOR CLEARED" height={44} shown={typed / STAGE_CLEAR.length} />
+              <Text style={styles.floorLine}>{lineFor(FLOOR_LINES)}</Text>
+            </View>
+          ) : (
           <View style={[styles.clear, { borderColor: accent }]}>
             <Text style={[styles.clearText, { color: accent }]} accessibilityLabel="Stage clear">
               {STAGE_CLEAR.slice(0, typed)}
               <Text style={styles.clearHidden}>{STAGE_CLEAR.slice(typed)}</Text>
             </Text>
           </View>
+          )
         ) : (
           <Text style={styles.hero}>Nice work</Text>
         )}
@@ -246,6 +257,8 @@ const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, padding: spacing.lg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   hero: { color: colors.accent, fontSize: 28, fontWeight: '800' },
+  floor: { alignItems: 'center', gap: 8, paddingVertical: spacing.sm },
+  floorLine: { color: colors.textMuted, fontFamily: fonts.body, fontSize: 13, textAlign: 'center' },
   clear: { borderTopWidth: 3, borderBottomWidth: 3, paddingVertical: spacing.sm, alignItems: 'center' },
   clearText: { fontFamily: fonts.pixelBold, fontSize: 30, letterSpacing: 3 },
   // The untyped letters hold their space, so the banner never reflows.

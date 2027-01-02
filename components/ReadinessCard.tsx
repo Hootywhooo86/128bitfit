@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Card, CardHead } from '@/components/ui';
 import { useReadiness } from '@/lib/health/use-readiness';
 import { GRADE_EMOJI, GRADE_LABEL, READINESS_BANDS } from '@/lib/readiness';
-import { colors, fonts, spacing } from '@/lib/theme';
+import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 import { HEALTH_APP } from '@/lib/health/platform';
 
 /**
@@ -93,7 +93,7 @@ export function ReadinessCard({ recentSets }: { recentSets: number | null }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
   half: { flex: 1, alignItems: 'center' },
   face: { fontSize: 30, lineHeight: 38 },
@@ -152,4 +152,4 @@ const s = StyleSheet.create({
     fontFamily: fonts.body,
     textAlign: 'center',
   },
-});
+}));

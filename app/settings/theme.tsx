@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ColorSlider } from '@/components/ColorSlider';
 import { Bar, Card, Label, Note, Screen, SessionCard } from '@/components/ui';
 import { getCustomAccent, saveAccent } from '@/db/accent-settings';
+import { saveLook } from '@/db/look-settings';
 import { ACCENTS, accentProblem, hexToHsv, hsvToHex, isPreset, onAccentFor, parseHex, useAccent } from '@/lib/accent';
+import { LOOK_NAMES, LOOKS, useLook, type AppLook } from '@/lib/look';
 import { colors, fonts, radius, spacing, themedStyles } from '@/lib/theme';
 
 /**
- * Settings → Theme colour, from prototype/app-shell.html `settings:theme`.
+ * Settings → Style and colour. The style (lib/look.ts) is the app's whole
+ * dress; the colour is from prototype/app-shell.html `settings:theme`.
  *
  * Every colour is free. The prototype locked eleven of them behind a
  * subscription; the accent shipped free, and CLAUDE.md says nothing free
@@ -17,6 +20,8 @@ import { colors, fonts, radius, spacing, themedStyles } from '@/lib/theme';
  */
 export default function ThemeScreen() {
   const accent = useAccent();
+  const look = useLook();
+  const [lookError, setLookError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [seg, setSeg] = useState(0);
   const [custom, setCustom] = useState<string | null>(null);
@@ -57,6 +62,15 @@ export default function ThemeScreen() {
     setPicking(false);
   };
 
+  const pickLook = async (next: AppLook) => {
+    try {
+      setLookError(null);
+      await saveLook(next);
+    } catch (e) {
+      setLookError(`Could not save that style: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
   const pick = async (hex: string) => {
     try {
       setError(null);
@@ -67,7 +81,35 @@ export default function ThemeScreen() {
   };
 
   return (
-    <Screen section="Theme colour" back>
+    <Screen section="Style and colour" back>
+      <Label style={s.first}>STYLE</Label>
+      <View style={s.looks}>
+        {LOOKS.map((l) => (
+          <Pressable
+            key={l}
+            style={[s.look, l === look && s.swatchOn]}
+            onPress={() => void pickLook(l)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: l === look }}
+            accessibilityLabel={`${LOOK_NAMES[l]} style`}
+          >
+            <View style={s.lookArt}>
+              {l === 'crawler' ? (
+                <Image source={require('@/assets/crawler/skull.png')} style={s.skull} />
+              ) : (
+                <Image source={require('@/assets/brand/logo-topbar.png')} style={s.logo} />
+              )}
+            </View>
+            <Text style={[s.name, l === look && s.nameOn]}>{LOOK_NAMES[l]}</Text>
+            <Text style={s.lookSub}>
+              {l === 'crawler' ? 'Cracked stone, torches and a muscle man in dungeon gear' : 'Clean black and grey pixels'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {lookError ? <Text style={s.err}>{lookError}</Text> : null}
+
+      <Label>COLOUR</Label>
       <Text style={s.hero}>One accent colour, used everywhere the app highlights something.</Text>
 
       <View style={s.swatches}>
@@ -199,6 +241,13 @@ export default function ThemeScreen() {
 const s = themedStyles(() =>
   StyleSheet.create({
     hero: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginBottom: spacing.md, fontFamily: fonts.body },
+    first: { marginTop: 0 },
+    looks: { flexDirection: 'row', gap: 8 },
+    look: { flex: 1, alignItems: 'center', gap: 8, padding: 12, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border },
+    lookArt: { height: 64, justifyContent: 'center' },
+    skull: { width: 44, height: 60 },
+    logo: { width: 48, height: 48 },
+    lookSub: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: 'center', fontFamily: fonts.body },
     swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     swatch: {
       width: '31.5%',

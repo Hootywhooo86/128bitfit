@@ -14,7 +14,10 @@ import { playBlip } from '@/lib/game/blip';
 import { haptic } from '@/lib/haptics';
 import type { Look } from '@/lib/game/cosmetics';
 import { TROPHIES } from '@/lib/game/trophies';
-import { colors, fonts, spacing } from '@/lib/theme';
+import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
+import { Chest } from '@/components/crawler/Chest';
+import { WordArt } from '@/components/crawler/WordArt';
+import { useLook } from '@/lib/look';
 import { LevelUpTitle } from '@/components/fx/LevelUpTitle';
 import { Hero } from './Hero';
 import { TrophyIcon } from './TrophyIcon';
@@ -32,6 +35,7 @@ const KIND_LABEL = { outfit: 'Outfit', headband: 'Headgear', pet: 'Pet', title: 
 export function GameNews({ onView }: { onView?: (view: GameView | null) => void } = {}) {
   const router = useRouter();
   const accent = useAccent();
+  const crawler = useLook() === 'crawler';
   const [news, setNews] = useState<News | null>(null);
   const [look, setLook] = useState<Look | null>(null);
   const [toast, setToast] = useState(false);
@@ -104,6 +108,11 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
             ) : null}
             {news.levelUp?.unlocked.length ? (
               <View style={s.unlocks}>
+                {crawler ? (
+                  <View style={s.chest}>
+                    <Chest height={72} />
+                  </View>
+                ) : null}
                 <Text style={s.unlockHead}>NEW GEAR</Text>
                 {news.levelUp.unlocked.map((c) => (
                   <Text key={`${c.kind}-${c.id}`} style={s.unlockItem}>
@@ -126,11 +135,11 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
           }}
           accessibilityRole="button"
         >
-          <TrophyIcon id={first.id} earned size={32} />
+          {crawler ? <Chest height={44} /> : <TrophyIcon id={first.id} earned size={32} />}
           <View style={{ flex: 1 }}>
-            <Text style={[s.toastHead, { color: accent }]}>TROPHY UNLOCKED</Text>
+            {crawler ? <WordArt word="LOOT DROP" height={20} /> : <Text style={[s.toastHead, { color: accent }]}>TROPHY UNLOCKED</Text>}
             <Text style={s.toastName}>
-              {first.name}
+              {crawler ? `Trophy: ${first.name}` : first.name}
               {more > 0 ? ` +${more} more` : ''}
             </Text>
           </View>
@@ -141,7 +150,7 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   banner: {
     width: '100%',
@@ -154,6 +163,7 @@ const s = StyleSheet.create({
   levelLine: { fontFamily: fonts.pixel, fontSize: 14, color: colors.text, marginTop: 6 },
   heroBox: { marginVertical: spacing.lg },
   unlocks: { alignSelf: 'stretch', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md },
+  chest: { alignItems: 'center', marginBottom: spacing.sm },
   unlockHead: { fontFamily: fonts.pixel, fontSize: 10, color: colors.textMuted, marginBottom: 6 },
   unlockItem: { fontFamily: fonts.body, fontSize: 14, color: colors.text, marginBottom: 2 },
   tap: { fontFamily: fonts.pixel, fontSize: 9, color: colors.textDim, marginTop: spacing.lg },
@@ -172,4 +182,4 @@ const s = StyleSheet.create({
   toastHead: { fontFamily: fonts.pixel, fontSize: 10, letterSpacing: 1 },
   toastName: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.text, marginTop: 2 },
   toastArrow: { fontSize: 22, color: colors.textMuted },
-});
+}));

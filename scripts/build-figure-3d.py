@@ -3,6 +3,7 @@ Bake the turnable 3D muscle figure into lib/muscle-figure/figure3d.json.
 
 Run with `python3 scripts/build-figure-3d.py` after editing the sculpt.
 Requires numpy; it is not a build step, so the JSON is committed.
+OUTFIT=crawler bakes the Crawler style's figure (scripts/crawler_outfit.py).
 
 The figure is a signed distance field built from ellipsoids, capsules and
 rounded boxes, one or more per muscle. Each frame is ray-marched at one ray
@@ -120,6 +121,9 @@ MUSCLES=['neck','traps','shoulders','chest','biceps','triceps','forearms','abdom
 OTHER=['skin','hair','shorts','shoe','sole','line']
 MATS=MUSCLES+OTHER
 NON={'head':'skin','skin':'skin','hair':'hair','shorts':'shorts','shoe':'shoe','sole':'sole','sock':'sole'}
+if os.environ.get('OUTFIT')=='crawler':
+    import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+    from crawler_outfit import dress; dress(sys.modules[__name__])
 def mat(p):
     if p.startswith('abs'): return 'abdominals'
     g=p.split(':')[0]; return NON.get(g,g)
@@ -170,6 +174,6 @@ if __name__=='__main__':
     for n,pose in enumerate(('stand','flex')):
         fs=frames[n*FRAMES:(n+1)*FRAMES]
         out['poses'][pose]={'width':int(fs[0].shape[1]),'frames':[pack(f) for f in fs]}
-    to=os.path.join(os.path.dirname(__file__),'..','lib','muscle-figure','figure3d.json')
+    to=os.path.join(os.path.dirname(__file__),'..','lib','muscle-figure','figure3d-crawler.json' if os.environ.get('OUTFIT')=='crawler' else 'figure3d.json')
     json.dump(out,open(to,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
     print(os.path.getsize(to)//1024,'KB;','runs per frame',[len(f)//2 for f in out['poses']['stand']['frames']])

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PixelIcon } from '@/components/PixelIcon';
 import { Card, Label, Screen } from '@/components/ui';
 import { GLYPH_TO_ICON, ICON_NAMES } from '@/lib/pixel-icons';
-import { colors, fonts, spacing } from '@/lib/theme';
+import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
 
 /**
  * Dev-only preview of the pixel icon set. Reachable by URL (/settings/icons),
@@ -41,10 +41,10 @@ export default function IconsPreview() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: '25%', alignItems: 'center', paddingVertical: spacing.md, gap: 4 },
   name: { fontFamily: fonts.pixel, fontSize: 8, color: colors.textMuted, letterSpacing: 0.5 },
   glyphs: { fontFamily: fonts.body, fontSize: 10, color: colors.textDim },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-});
+}));

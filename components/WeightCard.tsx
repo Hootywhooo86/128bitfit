@@ -17,7 +17,7 @@ import type { WeightEntry } from '@/db/schema';
 import type { WeightUnit } from '@/db/settings-queries';
 import { weightInKg } from '@/db/weight-queries';
 import { useLatestWeight } from '@/lib/health/use-weight';
-import { colors, fonts } from '@/lib/theme';
+import { colors, fonts, themedStyles } from '@/lib/theme';
 import { formatKg } from '@/lib/weight-source';
 import { HEALTH_APP } from '@/lib/health/platform';
 
@@ -67,7 +67,7 @@ export function WeightCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   // Holds the card's height so the layout does not jump when the answer lands.
   placeholder: { height: 92 },
   top: {
@@ -79,4 +79,4 @@ const styles = StyleSheet.create({
   value: { fontSize: 30, fontFamily: fonts.bodyBold, color: colors.text, letterSpacing: -1.2 },
   label: { fontSize: 12.5, color: colors.textMuted, fontFamily: fonts.body },
   note: { fontSize: 12.5, color: colors.textDim, fontFamily: fonts.body, lineHeight: 18 },
-});
+}));

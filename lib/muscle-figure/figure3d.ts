@@ -7,14 +7,22 @@
  */
 import { loadLevel, MUSCLE_GROUPS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
 import { OUTLINE, rampFor, type Paint } from './colour';
+import { currentLook } from '@/lib/look';
 import data from './figure3d.json';
 
 export type Pose = 'stand' | 'flex';
 
 type PoseData = { width: number; frames: string[] };
+type FigureData = { materials: string[]; poses: Record<Pose, PoseData> };
 
-const POSES = data.poses as Record<Pose, PoseData>;
-const MATERIALS = data.materials as string[];
+const CLASSIC = data as FigureData;
+/** The figure in the app's style. Both are baked at the same size and turns. */
+function figure(): FigureData {
+  // Read only once the Crawler style is on: most people never load it.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return currentLook() === 'crawler' ? (require('./figure3d-crawler.json') as FigureData) : CLASSIC;
+}
+const POSES = CLASSIC.poses;
 /** Muscles come first in the list of materials. */
 const MUSCLE_COUNT = MUSCLE_GROUPS.length;
 export const FRAME_COUNT = POSES.stand.frames.length;
@@ -32,7 +40,7 @@ let cached = { key: '', frames: new Map<string, Paths>() };
  * change, so turning the figure round again costs nothing.
  */
 export function framePaths(pose: Pose, frame: number, tally: Partial<MuscleTally>): Paths {
-  const key = MUSCLE_GROUPS.map((m) => loadLevel(tally[m] ?? 0)).join();
+  const key = currentLook() + MUSCLE_GROUPS.map((m) => loadLevel(tally[m] ?? 0)).join();
   if (cached.key !== key) cached = { key, frames: new Map() };
   const id = `${pose}${frame}`;
   let paths = cached.frames.get(id);
@@ -41,9 +49,10 @@ export function framePaths(pose: Pose, frame: number, tally: Partial<MuscleTally
 }
 
 function drawFrame(pose: Pose, frame: number, tally: Partial<MuscleTally>): Paths {
-  const { width, frames } = POSES[pose];
+  const { materials, poses } = figure();
+  const { width, frames } = poses[pose];
   const packed = frames[frame];
-  const ramps = MATERIALS.map((name, i) => {
+  const ramps = materials.map((name, i) => {
     if (i >= MUSCLE_COUNT) return name === 'line' ? null : rampFor(name as Paint);
     const level = loadLevel(tally[name as MuscleGroup] ?? 0);
     return rampFor(level === 'none' ? 'muscle' : level);
@@ -96,7 +105,8 @@ const TAP_SLOP = 5;
 
 /** The muscle nearest a tap on a frame, or null when nothing is close. */
 export function muscleAtFrame(pose: Pose, frame: number, px: number, py: number): MuscleGroup | null {
-  const { width, frames } = POSES[pose];
+  const { materials, poses } = figure();
+  const { width, frames } = poses[pose];
   const packed = frames[frame];
   const tx = Math.floor(px);
   const ty = Math.floor(py);
@@ -118,7 +128,7 @@ export function muscleAtFrame(pose: Pose, frame: number, px: number, py: number)
       const d = dx * dx + (y - ty) * (y - ty);
       if (d < nearest) {
         nearest = d;
-        found = MATERIALS[material] as MuscleGroup;
+        found = materials[material] as MuscleGroup;
       }
     }
   }

@@ -18,7 +18,7 @@ import {
   type MirrorFailure,
 } from '@/lib/health/mirror';
 import { HEALTH_SCOPES, type HealthGrants, type HealthScope } from '@/lib/health/types';
-import { colors, spacing } from '@/lib/theme';
+import { colors, spacing, themedStyles } from '@/lib/theme';
 import { HEALTH_APP, HEALTH_UNAVAILABLE } from '@/lib/health/platform';
 
 /** Plain names, because "restingHeartRate" is our word, not the user's. */
@@ -137,7 +137,7 @@ export function HealthSyncCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -168,4 +168,4 @@ const styles = StyleSheet.create({
   },
   errorText: { color: colors.danger, fontSize: 12.5, lineHeight: 18 },
   dismiss: { color: colors.textMuted, fontSize: 12, marginTop: 8, fontWeight: '700' },
-});
+}));

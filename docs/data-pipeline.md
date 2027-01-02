@@ -917,3 +917,14 @@ and a working in-app rationale screen:
 and the muscle map is the figure that means something because it is driven by
 logged sets. `lib/avatar.ts` was split when it went: the palettes and body-type
 metrics were deleted and the energy maths moved to `lib/body.ts`.
+
+## Muscle man art and the Crawler style
+
+- `python3 scripts/build-figure-3d.py` bakes the turnable figure, `python3 scripts/build-exercise-moves.py`
+  the exercise animations. Both need numpy; their output is committed.
+- Run each again with `OUTFIT=crawler` for the Crawler style (`scripts/crawler_outfit.py` holds the gear).
+  Change the sculpt or a movement and both versions need baking. Gear must never cover a whole muscle group.
+- `lib/look.ts` is the switch and `lib/theme.ts` the two sets of greys. Heat colours, over-target red and the
+  accent are the same in both.
+- `assets/crawler/` holds the word art, chest, skull and torch: original art, generated for this app.
+  The style is its own dungeon. Don't add names, characters, logos or lines from existing books or games.

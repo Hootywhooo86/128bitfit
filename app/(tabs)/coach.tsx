@@ -46,7 +46,7 @@ export default function CoachScreen() {
   );
 
   return (
-    <Screen section="Coach">
+    <Screen tab="coach" section="Coach">
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.muted}>

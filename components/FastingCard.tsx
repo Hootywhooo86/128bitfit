@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Bar, Card } from '@/components/ui';
 import { fastProgress, formatElapsed } from '@/lib/fasting';
 import { useFast } from '@/lib/fasting-store';
-import { colors, fonts } from '@/lib/theme';
+import { colors, fonts, themedStyles } from '@/lib/theme';
 
 /** The running fast, at the top of Fuel. Renders nothing when there is none. */
 export function FastingCard() {
@@ -44,7 +44,7 @@ export function useNow(on: boolean): number {
   return now;
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   lbl: { fontFamily: fonts.pixel, fontSize: 9, letterSpacing: 1, color: colors.text },
   sub: { fontSize: 12, color: colors.textMuted, fontFamily: fonts.body },
@@ -57,4 +57,4 @@ const s = StyleSheet.create({
     marginBottom: 10,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

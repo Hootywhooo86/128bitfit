@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import { pixel } from '@/lib/theme';
+import { isCrawler } from '@/lib/look';
+import { colors, pixel } from '@/lib/theme';
 import { PixelTexture } from './PixelTexture';
 import { litSegments } from './segments';
 
@@ -25,6 +26,7 @@ export function PixelFrame({
   width = pixel.border,
   step = pixel.step,
   texture = false,
+  rivets = false,
   style,
 }: {
   border: string;
@@ -37,6 +39,8 @@ export function PixelFrame({
   step?: number;
   /** A faint scanline wash over the face. See PixelTexture. */
   texture?: boolean;
+  /** Crawler style: iron rivets in the corners and a crack in the stone. */
+  rivets?: boolean;
   /** Override the default full-bleed placement (absoluteFill). */
   style?: ViewStyle;
 }) {
@@ -50,9 +54,42 @@ export function PixelFrame({
       {hi ? <View style={[g.hi, { backgroundColor: hi }]} /> : null}
       {lo ? <View style={[g.lo, { backgroundColor: lo }]} /> : null}
       {texture ? <PixelTexture style={g.face} /> : null}
+      {rivets && isCrawler() ? <StoneTrim /> : null}
     </View>
   );
 }
+
+/** Four rivets and two hairline cracks, kept to the edges so no text sits on them. */
+function StoneTrim() {
+  const iron = { backgroundColor: colors.borderBright };
+  const dark = { backgroundColor: pixel.bevelLo };
+  return (
+    <>
+      {RIVETS.map((at, i) => (
+        <View key={i} style={[trim.rivet, at, dark]}>
+          <View style={[trim.stud, iron]} />
+        </View>
+      ))}
+      {CRACKS.map((at, i) => (
+        <View key={i} style={[trim.crack, at, dark]} />
+      ))}
+    </>
+  );
+}
+
+const RIVETS = [{ left: 5, top: 5 }, { right: 5, top: 5 }, { left: 5, bottom: 5 }, { right: 5, bottom: 5 }] as const;
+const CRACKS = [
+  { top: 0, left: '22%', width: 2, height: 5 },
+  { top: 5, left: '22%', marginLeft: 2, width: 2, height: 3 },
+  { bottom: 0, right: '17%', width: 2, height: 4 },
+  { bottom: 4, right: '17%', marginRight: 2, width: 2, height: 4 },
+  { bottom: 8, right: '17%', marginRight: 4, width: 2, height: 2 },
+] as const;
+const trim = StyleSheet.create({
+  rivet: { position: 'absolute', width: 4, height: 4 },
+  stud: { width: 3, height: 3 },
+  crack: { position: 'absolute' },
+});
 
 /**
  * A segmented progress bar: a row of blocks, lit from the left.
