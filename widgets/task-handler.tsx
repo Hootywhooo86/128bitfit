@@ -35,7 +35,7 @@ export async function renderFor(name: string, width: number, note?: string | nul
     case 'Muscles':
       return <MuscleWidget tally={await loadMuscles()} />;
     case 'Guy':
-      return <GuyWidget tally={await loadMuscles()} turn={await guyTurn().catch(() => 0)} wide={width >= 220} />;
+      return <GuyWidget tally={await loadMuscles()} turn={await guyTurn().catch(() => 0)} width={width} />;
     case 'Meals':
       return <MealsWidget model={await loadMeals()} note={note} />;
     default:

@@ -232,22 +232,28 @@ export function MuscleWidget({ tally }: { tally: MuscleTally }) {
 
 // ---- THE MUSCLE MAN ----------------------------------------------------------
 
-/** Tap him and he turns. His colours are the last 7 days, as on the map. */
-export function GuyWidget({ tally, turn, wide }: { tally: MuscleTally; turn: number; wide: boolean }) {
+/** Tap him to open Train; TURN turns him. His colours are the last 7 days, as on the map. */
+export function GuyWidget({ tally, turn, width }: { tally: MuscleTally; turn: number; width: number }) {
   const n = trainedCount(tally);
   return (
     <FlexWidget style={{ ...shell(), flexDirection: 'column', alignItems: 'center', flexGap: 6 }}>
       <FlexWidget
-        clickAction="TURN_GUY"
-        accessibilityLabel={`Your muscle man. ${n === 0 ? 'Nothing trained this week yet' : `${n} muscle groups trained this week`}. Tap to turn him.`}
+        {...deepLink('train')}
+        accessibilityLabel={`Your muscle man. ${n === 0 ? 'Nothing trained this week yet' : `${n} muscle groups trained this week`}. Tap to open Train.`}
         style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center' }}
       >
-        <SvgWidget svg={guySvg(tally, turn, wide)} style={{ width: 'match_parent', height: 'match_parent' }} />
+        <SvgWidget svg={guySvg(tally, turn, width >= 220)} style={{ width: 'match_parent', height: 'match_parent' }} />
       </FlexWidget>
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>
         <FlexWidget {...deepLink('progress')} accessibilityLabel="Open the muscle map" style={{ padding: 6 }}>
           {label('MAP')}
         </FlexWidget>
+        {/* At the smallest size there is room for two words. */}
+        {width >= 140 ? (
+          <FlexWidget clickAction="TURN_GUY" accessibilityLabel="Turn him round" style={{ padding: 6 }}>
+            {label('TURN')}
+          </FlexWidget>
+        ) : null}
         <FlexWidget {...deepLink('game/wardrobe')} accessibilityLabel="Change what he wears" style={{ padding: 6 }}>
           <TextWidget text="GEAR" style={{ fontFamily: PIXEL, fontSize: 10, letterSpacing: 0.1, color: hex(colors.accent) }} />
         </FlexWidget>
