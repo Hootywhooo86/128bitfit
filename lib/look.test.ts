@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FLOOR_LINES, lineFor, LINES } from './crawler-lines';
 import { applyLook, lookVersion } from './look';
 import { MUSCLE_GROUPS, type MuscleTally } from './muscle-load';
-import { framePaths } from './muscle-figure/figure3d';
+import { drawFigure } from './muscle-figure/figure3d';
 import { HEAT, rampFor } from './muscle-figure/colour';
 import { colors, muscleHeat, themedStyles } from './theme';
 
@@ -33,11 +33,11 @@ describe('the Crawler style', () => {
   });
 
   it('dresses the figure, and every muscle still shows its sets from some side', () => {
-    const classic = framePaths('stand', 0, all(0));
+    const classic = drawFigure('stand', 0, all(0)).paths;
     applyLook('crawler');
-    expect(framePaths('stand', 0, all(0))).not.toEqual(classic);
+    expect(drawFigure('stand', 0, all(0)).paths).not.toEqual(classic);
     for (const m of MUSCLE_GROUPS) {
-      const seen = Array.from({ length: 16 }, (_, f) => framePaths('stand', f, { [m]: 9 })).some((paths) =>
+      const seen = Array.from({ length: 16 }, (_, f) => drawFigure('stand', f, { [m]: 9 }).paths).some((paths) =>
         paths.some((p) => rampFor('heavy').includes(p.colour))
       );
       expect(seen, m).toBe(true);

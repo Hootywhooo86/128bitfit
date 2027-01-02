@@ -922,7 +922,8 @@ metrics were deleted and the energy maths moved to `lib/body.ts`.
 
 - `python3 scripts/build-figure-3d.py` bakes the turnable figure, `python3 scripts/build-exercise-moves.py`
   the exercise animations. Both need numpy; their output is committed.
-- Run each again with `OUTFIT=crawler` for the Crawler style (`scripts/crawler_outfit.py` holds the gear).
+- `scripts/build-gear.py` bakes what he can wear (`scripts/gear.py`) into `lib/gear-layers/`, one layer per item, pose and exercise (2-3 min). Run it again after changing the sculpt or a movement.
+- To add an item: model it in `gear.py`, bake it (`build-gear.py <item>`), then list it in `lib/game/gear.ts` and `lib/muscle-figure/dress.ts`.
   Change the sculpt or a movement and both versions need baking. Gear must never cover a whole muscle group.
 - `lib/look.ts` is the switch and `lib/theme.ts` the two sets of greys. Heat colours, over-target red and the
   accent are the same in both.

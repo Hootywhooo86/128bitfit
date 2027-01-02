@@ -2,11 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { InteractionManager, PixelRatio, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { CRAWLER_FRAMES } from '@/lib/exercise-moves/crawler-frames';
 import type { Move } from '@/lib/exercise-moves/moves';
-import { movePaths, type MoveFrames, type MovePaint } from '@/lib/exercise-moves/paint';
+import { moveDrawn, type MoveFrames, type MovePaint } from '@/lib/exercise-moves/paint';
 import { FRAME_MS, playOrder } from '@/lib/exercise-moves/play';
-import { useLook } from '@/lib/look';
+import type { Worn } from '@/lib/game/gear';
+import { useGear } from '@/lib/gear';
+import { wornKey } from '@/lib/muscle-figure/dress';
 import { useReduceMotion } from '@/lib/motion';
 
 /**
@@ -37,7 +38,7 @@ export function ExerciseMove({
   const [tick, setTick] = useState(0);
   const [focused, setFocused] = useState(true);
   const still = useReduceMotion();
-  const look = useLook();
+  const worn = useGear();
 
   useFocusEffect(
     useCallback(() => {
@@ -48,11 +49,11 @@ export function ExerciseMove({
 
   useEffect(() => {
     const task = InteractionManager.runAfterInteractions(() => {
-      setData((look === 'crawler' ? (CRAWLER_FRAMES[move.id] ?? move.load) : move.load)());
+      setData(move.load());
       setReady(1);
     });
     return () => task.cancel();
-  }, [move, look]);
+  }, [move]);
 
   const count = data?.frames.length ?? 0;
   useEffect(() => {
@@ -80,7 +81,7 @@ export function ExerciseMove({
       {data
         ? data.frames.slice(0, ready).map((_, i) => (
             <View key={i} style={[StyleSheet.absoluteFill, i === shown ? null : styles.hidden]}>
-              <Frame data={data} frame={i} paint={paint} cell={cell} />
+              <Frame id={move.id} data={data} frame={i} paint={paint} cell={cell} worn={worn} />
             </View>
           ))
         : null}
@@ -93,16 +94,19 @@ export const MOVE_W = 176;
 export const MOVE_H = 168;
 
 const Frame = React.memo(
-  function Frame({ data, frame, paint, cell }: { data: MoveFrames; frame: number; paint: MovePaint; cell: number }) {
+  function Frame({ id, data, frame, paint, cell, worn }: { id: string; data: MoveFrames; frame: number; paint: MovePaint; cell: number; worn: Worn }) {
+    const { paths, width, height, pad } = moveDrawn(id, data, frame, paint, worn);
+    // A hat may reach past the frame: drawn over the edge, so nothing else moves.
     return (
-      <Svg width={data.width * cell} height={data.height * cell} viewBox={`0 0 ${data.width} ${data.height}`}>
-        {movePaths(data, frame, paint).map((p) => (
+      <Svg width={width * cell} height={height * cell} viewBox={`0 0 ${width} ${height}`} style={{ position: 'absolute', left: -pad * cell, top: -pad * cell }}>
+        {paths.map((p) => (
           <Path key={p.colour} d={p.d} fill={p.colour} />
         ))}
       </Svg>
     );
   },
-  (a, b) => a.data === b.data && a.frame === b.frame && a.cell === b.cell && a.paint.key === b.paint.key
+  (a, b) =>
+    a.data === b.data && a.frame === b.frame && a.cell === b.cell && a.paint.key === b.paint.key && wornKey(a.worn) === wornKey(b.worn)
 );
 
 const styles = StyleSheet.create({

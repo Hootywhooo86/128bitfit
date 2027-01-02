@@ -450,7 +450,7 @@ def job(j):
 def sheet(name, frames, main, helper):
     from PIL import Image
     ramps = {m: (58, 58, 58) for m in fig.MUSCLES}
-    ramps.update(skin=(106, 106, 106), hair=(31, 31, 31), shorts=(36, 36, 36), shoe=(52, 52, 58), sole=(180, 180, 184), line=(0, 0, 0), pad=(70, 62, 56), metal=(120, 126, 134), iron=(48, 52, 58), cloth=(58, 64, 80), leather=(94, 70, 54), wrap=(154, 149, 138), buckle=(140, 146, 154), band=(52, 74, 92))
+    ramps.update(skin=(106, 106, 106), hair=(31, 31, 31), shorts=(36, 36, 36), shoe=(52, 52, 58), sole=(180, 180, 184), line=(0, 0, 0), pad=(70, 62, 56), metal=(120, 126, 134), iron=(48, 52, 58))
     for m in main: ramps[m] = (167, 139, 250)
     for m in helper: ramps[m] = (104, 88, 150)
     lut = [(22, 22, 22)]
@@ -476,7 +476,7 @@ if __name__ == '__main__':
         if prev:
             sheet(n, fs, *LIT.get(n, ([], []))).save(f'{prev}/{n}.png')
             continue
-        to = os.path.join(os.path.dirname(__file__), '..', 'lib', 'exercise-moves', 'frames-crawler' if os.environ.get('OUTFIT') == 'crawler' else 'frames', n + '.json')
+        to = os.path.join(os.path.dirname(__file__), '..', 'lib', 'exercise-moves', 'frames', n + '.json')
         os.makedirs(os.path.dirname(to), exist_ok=True)
         with open(to, 'w', encoding='utf-8') as f:
             json.dump({'width': w, 'height': h, 'tones': fig.TONES, 'materials': MATS, 'frames': [fig.pack(a) for a in fs]}, f, ensure_ascii=False, separators=(',', ':'))

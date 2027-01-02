@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS, emptyTally } from '@/lib/muscle-load';
 import { rampFor } from './colour';
 import data from './figure3d.json';
-import { FRAME_COUNT, FRAME_H, framePaths, frameWidth, muscleAtFrame, wrapFrame, type Pose } from './figure3d';
+import { FRAME_COUNT, FRAME_H, drawFigure, frameWidth, muscleAtFrame, wrapFrame, type Pose } from './figure3d';
 
 const POSES: Pose[] = ['stand', 'flex'];
 const all = <T,>(f: (pose: Pose, frame: number) => T) =>
@@ -26,21 +26,21 @@ describe('the 3D muscle figure', () => {
 
   it('is entirely grey with nothing logged', () => {
     all((pose, i) => {
-      const paths = framePaths(pose, i, emptyTally());
+      const paths = drawFigure(pose, i, emptyTally()).paths;
       for (const level of ['light', 'medium', 'heavy'] as const) expect(coloured(paths, level)).toEqual([]);
     });
   });
 
   it('shows each muscle from some angle once it is trained', () => {
     for (const m of MUSCLE_GROUPS) {
-      const seen = all((pose, i) => coloured(framePaths(pose, i, { [m]: 10 }), 'heavy').length > 0);
+      const seen = all((pose, i) => coloured(drawFigure(pose, i, { [m]: 10 }).paths, 'heavy').length > 0);
       expect(seen.some(Boolean), m).toBe(true);
     }
   });
 
   it('uses the fixed colour for the count', () => {
     for (const [sets, level] of [[2, 'light'], [6, 'medium'], [9, 'heavy']] as const) {
-      expect(coloured(framePaths('stand', 0, { chest: sets }), level).length).toBeGreaterThan(0);
+      expect(coloured(drawFigure('stand', 0, { chest: sets }).paths, level).length).toBeGreaterThan(0);
     }
   });
 
@@ -50,7 +50,7 @@ describe('the 3D muscle figure', () => {
     const others = new Set((['skin', 'hair', 'shorts', 'shoe', 'sole'] as const).flatMap((p) => rampFor(p)));
     const greys = rampFor('muscle').filter((c) => !others.has(c));
     expect(greys.length).toBeGreaterThan(2);
-    all((pose, i) => expect(framePaths(pose, i, tally).filter((p) => greys.includes(p.colour))).toEqual([]));
+    all((pose, i) => expect(drawFigure(pose, i, tally).paths.filter((p) => greys.includes(p.colour))).toEqual([]));
   });
 
   it('names the muscle under a tap, front and back', () => {

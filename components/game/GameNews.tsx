@@ -12,6 +12,7 @@ import {
 import { useAccent } from '@/lib/accent';
 import { playBlip } from '@/lib/game/blip';
 import { haptic } from '@/lib/haptics';
+import { gearForLevels, gearForTrophies } from '@/lib/game/gear';
 import type { Look } from '@/lib/game/cosmetics';
 import { TROPHIES } from '@/lib/game/trophies';
 import { colors, fonts, spacing, themedStyles } from '@/lib/theme';
@@ -86,6 +87,8 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
   if (!news) return null;
   const first = TROPHIES.find((t) => t.id === news.trophies[0]);
   const more = news.trophies.length - 1;
+  const guyGear = news.levelUp ? gearForLevels(news.levelUp.from, news.levelUp.to) : [];
+  const loot = gearForTrophies(news.trophies);
 
   const closeBanner = () => {
     setToast(news.trophies.length > 0);
@@ -106,7 +109,7 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
                 <Hero look={look} px={2} />
               </View>
             ) : null}
-            {news.levelUp?.unlocked.length ? (
+            {news.levelUp && news.levelUp.unlocked.length + guyGear.length > 0 ? (
               <View style={s.unlocks}>
                 {crawler ? (
                   <View style={s.chest}>
@@ -117,6 +120,11 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
                 {news.levelUp.unlocked.map((c) => (
                   <Text key={`${c.kind}-${c.id}`} style={s.unlockItem}>
                     {KIND_LABEL[c.kind]}: {c.name}
+                  </Text>
+                ))}
+                {guyGear.map((g) => (
+                  <Text key={g.id} style={s.unlockItem}>
+                    Muscle man: {g.name}
                   </Text>
                 ))}
               </View>
@@ -131,7 +139,7 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
           style={[s.toast, { borderColor: accent }]}
           onPress={() => {
             setToast(false);
-            router.push('/game');
+            router.push(loot.length ? '/game/wardrobe' : '/game');
           }}
           accessibilityRole="button"
         >
@@ -142,6 +150,7 @@ export function GameNews({ onView }: { onView?: (view: GameView | null) => void 
               {crawler ? `Trophy: ${first.name}` : first.name}
               {more > 0 ? ` +${more} more` : ''}
             </Text>
+            {loot.length ? <Text style={s.toastLoot}>For the muscle man: {loot.map((g) => g.name).join(', ')}</Text> : null}
           </View>
           <Text style={s.toastArrow}>›</Text>
         </Pressable>
@@ -181,5 +190,6 @@ const s = themedStyles(() => StyleSheet.create({
   },
   toastHead: { fontFamily: fonts.pixel, fontSize: 10, letterSpacing: 1 },
   toastName: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.text, marginTop: 2 },
+  toastLoot: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
   toastArrow: { fontSize: 22, color: colors.textMuted },
 }));

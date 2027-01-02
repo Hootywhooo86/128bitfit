@@ -3,7 +3,6 @@ Bake the turnable 3D muscle figure into lib/muscle-figure/figure3d.json.
 
 Run with `python3 scripts/build-figure-3d.py` after editing the sculpt.
 Requires numpy; it is not a build step, so the JSON is committed.
-OUTFIT=crawler bakes the Crawler style's figure (scripts/crawler_outfit.py).
 
 The figure is a signed distance field built from ellipsoids, capsules and
 rounded boxes, one or more per muscle. Each frame is ray-marched at one ray
@@ -82,10 +81,11 @@ def field(q,pose):
 K=.55
 def sdf(q,pose):
     d=field(q,pose); m=d.min(0); return m-K*np.log(np.exp(-(d-m)/K).sum(0)),d
-def render(yaw,pose='stand'):
-    R=rot('y',yaw); wv=W if pose=='stand' else 176
-    top=0 if pose=='stand' else 0
-    X,Y=np.meshgrid((np.arange(wv)+.5)/2-wv/4,(np.arange(H)+.5)/2-.8); n=X.size
+def render(yaw,pose='stand',pad=0):
+    """`pad` adds that many empty pixels on every side."""
+    R=rot('y',yaw); wv=W if pose=='stand' else 176; off=wv/4+pad/2
+    wv+=2*pad; H=globals()['H']+2*pad
+    X,Y=np.meshgrid((np.arange(wv)+.5)/2-off,(np.arange(H)+.5)/2-.8-pad/2); n=X.size
     o=np.stack([X.ravel(),Y.ravel(),np.full(n,40.)],1); z=np.full(n,40.); live=np.ones(n,bool); hit=np.zeros(n,bool)
     for _ in range(70):
         i=np.where(live)[0]
@@ -121,9 +121,6 @@ MUSCLES=['neck','traps','shoulders','chest','biceps','triceps','forearms','abdom
 OTHER=['skin','hair','shorts','shoe','sole','line']
 MATS=MUSCLES+OTHER
 NON={'head':'skin','skin':'skin','hair':'hair','shorts':'shorts','shoe':'shoe','sole':'sole','sock':'sole'}
-if os.environ.get('OUTFIT')=='crawler':
-    import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-    from crawler_outfit import dress; dress(sys.modules[__name__])
 def mat(p):
     if p.startswith('abs'): return 'abdominals'
     g=p.split(':')[0]; return NON.get(g,g)
@@ -174,6 +171,6 @@ if __name__=='__main__':
     for n,pose in enumerate(('stand','flex')):
         fs=frames[n*FRAMES:(n+1)*FRAMES]
         out['poses'][pose]={'width':int(fs[0].shape[1]),'frames':[pack(f) for f in fs]}
-    to=os.path.join(os.path.dirname(__file__),'..','lib','muscle-figure','figure3d-crawler.json' if os.environ.get('OUTFIT')=='crawler' else 'figure3d.json')
+    to=os.path.join(os.path.dirname(__file__),'..','lib','muscle-figure','figure3d.json')
     json.dump(out,open(to,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
     print(os.path.getsize(to)//1024,'KB;','runs per frame',[len(f)//2 for f in out['poses']['stand']['frames']])

@@ -4,7 +4,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameNews } from '@/components/game/GameNews';
 import { Hero } from '@/components/game/Hero';
 import { TrophyIcon } from '@/components/game/TrophyIcon';
-import { Bar, Card, Label, Screen } from '@/components/ui';
+import { Bar, Card, Label, MenuRow, Screen } from '@/components/ui';
 import { useDb } from '@/db/DatabaseProvider';
 import { gameOn, loadGame, saveLook, type GameView } from '@/db/game-queries';
 import { COSMETICS, cosmetic, type CosmeticKind } from '@/lib/game/cosmetics';
@@ -231,6 +231,8 @@ export default function GameScreen() {
           ))}
           <Text style={s.statNote}>Every item is free and earned by training. Nothing here is for sale.</Text>
         </Card>
+
+        <MenuRow icon="star" name="Muscle man's wardrobe" sub="Gear for the 3D man, earned by levels and trophies" href="/game/wardrobe" />
 
         <Label>HOW XP WORKS</Label>
         <Text style={s.muted}>

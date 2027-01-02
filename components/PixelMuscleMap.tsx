@@ -2,8 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { IMAGE_H, IMAGE_W, muscleAt, paint, toPaths, type Eyes } from '@/lib/muscle-figure/figure';
-import { FRAME_COUNT, framePaths, muscleAtFrame } from '@/lib/muscle-figure/figure3d';
-import { isCrawler, useLook } from '@/lib/look';
+import type { Worn } from '@/lib/game/gear';
+import { currentGear, useGear } from '@/lib/gear';
+import { wornKey } from '@/lib/muscle-figure/dress';
+import { drawFigure, FRAME_COUNT, muscleAtFrame } from '@/lib/muscle-figure/figure3d';
+import { currentLook, useLook, type AppLook } from '@/lib/look';
 import type { View as Side } from '@/lib/muscle-figure/shapes';
 import { MUSCLE_GROUPS, MUSCLE_LABELS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
 import { useReduceMotion } from '@/lib/motion';
@@ -45,10 +48,12 @@ export function PixelMuscleMap({
   const eyes = useGlance(worked.length === 0 && !still);
   const key = `${MUSCLE_GROUPS.map((m) => tally[m]).join(',')}|${[...flash].join(',')}`;
 
+  const wear = `${useLook()}${wornKey(useGear())}`;
+
   const onTap = (side: Side) => (e: GestureResponderEvent) => {
     const x = e.nativeEvent.locationX / cell;
     const y = e.nativeEvent.locationY / cell;
-    const m = isCrawler() ? muscleAtFrame('stand', FACING[side], x - 1, y) : muscleAt(side, x, y);
+    const m = showsGear(currentGear(), currentLook()) ? muscleAtFrame('stand', FACING[side], x - 1, y - HAT) : muscleAt(side, x, y);
     setPicked((prev) => (m && prev !== m ? m : null));
   };
 
@@ -62,7 +67,7 @@ export function PixelMuscleMap({
               tally={tally}
               flash={flash}
               eyes={side === 'front' ? eyes : 'ahead'}
-              tallyKey={`${key}|${side === 'front' ? eyes : ''}`}
+              tallyKey={`${wear}|${key}|${side === 'front' ? eyes : ''}`}
               cell={cell}
               onPress={onTap(side)}
             />
@@ -90,6 +95,10 @@ export function PixelMuscleMap({
   );
 }
 
+/** Rows kept above the dressed man for what is on his head. */
+const HAT = 14;
+/** The flat figure has no gear of its own, so the 3D one stands in when there is some to show. */
+const showsGear = (worn: Worn, look: AppLook) => look === 'crawler' || Object.keys(worn).length > 0;
 /** Which turn of the 3D figure faces each way. */
 const FACING: Record<Side, number> = { front: 0, back: FRAME_COUNT / 2 };
 const FLASH_MS = 120;
@@ -158,18 +167,20 @@ const Figure = React.memo(
     cell: number;
     onPress: (e: GestureResponderEvent) => void;
   }) {
-    const crawler = useLook() === 'crawler';
-    // The Crawler man is the 3D one in his gear, seen from the front and the back.
-    const paths = useMemo(
-      () => (crawler ? framePaths('stand', FACING[side], tally) : toPaths(paint(side, tally, { flash, eyes }))),
-      [crawler, side, tally, flash, eyes]
+    const in3D = showsGear(useGear(), useLook());
+    // Dressed, he is the 3D man in his gear, seen from the front and the back.
+    const { paths, pad } = useMemo(
+      () => (in3D ? drawFigure('stand', FACING[side], tally) : { paths: toPaths(paint(side, tally, { flash, eyes })), pad: 0 }),
+      [in3D, side, tally, flash, eyes]
     );
-    const box = crawler ? `-1 0 ${IMAGE_W} ${IMAGE_H}` : `0 0 ${IMAGE_W} ${IMAGE_H}`;
+    // One column of margin, as the flat figure has, and room for a hat.
+    const box = in3D ? `${pad - 1} ${pad - HAT} ${IMAGE_W} ${IMAGE_H + HAT}` : `0 0 ${IMAGE_W} ${IMAGE_H}`;
+    const tall = in3D ? IMAGE_H + HAT : IMAGE_H;
     return (
       <Pressable onPress={onPress} accessibilityRole="image" accessibilityLabel={`Muscle map, ${side}`}>
         {/* Touches land on the Pressable, so locationX counts from the figure's corner, not a shape's. */}
         <View style={styles.noTouch}>
-          <Svg width={IMAGE_W * cell} height={IMAGE_H * cell} viewBox={box}>
+          <Svg width={IMAGE_W * cell} height={tall * cell} viewBox={box}>
             {paths.map((p) => (
               <Path key={p.colour} d={p.d} fill={p.colour} />
             ))}

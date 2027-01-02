@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HEAT, rampFor } from '@/lib/muscle-figure/colour';
 import { MUSCLE_GROUPS, tallyMuscleSets } from '@/lib/muscle-load';
 import { moveFor, MOVES, plainName } from './moves';
-import { heatPaint, movePaths, workedPaint } from './paint';
-import { CRAWLER_FRAMES } from './crawler-frames';
+import { heatPaint, moveDrawn, workedPaint } from './paint';
 import { playOrder } from './play';
 
 const load = async (id: string) => (await import(`./frames/${id}.json`)).default;
@@ -34,9 +33,6 @@ describe('the frames', () => {
   it('has exactly one file per exercise', () => {
     const files = readdirSync(join(__dirname, 'frames')).map((f) => f.replace('.json', '')).sort();
     expect(files).toEqual(MOVES.map((m) => m.id).sort());
-    const dressed = readdirSync(join(__dirname, 'frames-crawler')).map((f) => f.replace('.json', '')).sort();
-    expect(dressed).toEqual(files);
-    expect(Object.keys(CRAWLER_FRAMES).sort()).toEqual(files);
   });
 
   it.each(MOVES.map((m) => m.id))('%s unpacks to whole frames that move', async (id) => {
@@ -79,7 +75,7 @@ describe('the colours', () => {
 
   it('reach the drawing', async () => {
     const d = await load('bench-press');
-    const used = (sets: number) => new Set(movePaths(d, 0, heatPaint(bench(sets))).map((p) => p.colour));
+    const used = (sets: number) => new Set(moveDrawn('bench-press', d, 0, heatPaint(bench(sets)), {}).paths.map((p) => p.colour));
     expect(rampFor('heavy').some((c) => used(8).has(c))).toBe(true);
     expect(rampFor('heavy').some((c) => used(3).has(c))).toBe(false);
   });

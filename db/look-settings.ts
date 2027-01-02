@@ -1,4 +1,5 @@
 import { applyLook, DEFAULT_LOOK, isLook, type AppLook } from '@/lib/look';
+import { widgetsChanged } from '@/lib/widget-refresh';
 import { getSetting, setSetting } from './settings-queries';
 
 /** A settings key, so it exports and restores with everything else. */
@@ -13,4 +14,5 @@ export async function loadLook(): Promise<void> {
 export async function saveLook(look: AppLook): Promise<void> {
   await setSetting(KEY, look);
   applyLook(look);
+  widgetsChanged();
 }

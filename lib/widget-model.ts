@@ -7,6 +7,7 @@
  * (widgets/*.tsx) only draw what this returns.
  */
 import { MUSCLE_GROUPS, MUSCLE_LABELS, loadLevel, type MuscleTally } from './muscle-load';
+import { drawFigure, FRAME_COUNT, FRAME_H } from '@/lib/muscle-figure/figure3d';
 import { muscleHeat } from './theme';
 
 // ---- TODAY ----------------------------------------------------------------
@@ -214,4 +215,16 @@ export function trainedCount(tally: MuscleTally): number {
 
 function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** The 3D muscle man as an SVG: one turn of him, in his gear, or front and back side by side. */
+export function guySvg(tally: MuscleTally, turn: number, both: boolean): string {
+  const turns = both ? [turn, (turn + FRAME_COUNT / 2) % FRAME_COUNT] : [turn];
+  const top = 14;
+  const w = 128;
+  const men = turns.map((t, i) => {
+    const { paths, pad } = drawFigure('stand', t, tally);
+    return `<g transform="translate(${i * w - pad} ${top - pad})">${paths.map((p) => `<path fill="${p.colour}" d="${p.d}"/>`).join('')}</g>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w * turns.length} ${FRAME_H + top}">${men.join('')}</svg>`;
 }

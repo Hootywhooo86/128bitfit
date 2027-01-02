@@ -8,7 +8,9 @@
  */
 import { currentLook } from '@/lib/look';
 import { blend, rampFor, rampOf, type Paint } from '@/lib/muscle-figure/colour';
-import { runsToPaths, type Paths } from '@/lib/muscle-figure/figure3d';
+import type { Worn } from '@/lib/game/gear';
+import { dress, MATERIALS } from '@/lib/muscle-figure/dress';
+import { runsToPaths, type Drawn } from '@/lib/muscle-figure/figure3d';
 import { loadLevel, MUSCLE_GROUPS, type MuscleGroup, type MuscleTally } from '@/lib/muscle-load';
 
 export type MovePaint = { key: string; muscles: Record<MuscleGroup, string[]> };
@@ -33,9 +35,14 @@ export function workedPaint(primary: readonly string[], secondary: readonly stri
   return build(`${accent}:${MUSCLE_GROUPS.map(role).join('')}`, (m) => [rampFor('muscle'), helper, main][role(m)]);
 }
 
-export function movePaths(data: MoveFrames, frame: number, paint: MovePaint): Paths {
-  const ramps = data.materials.map((name) =>
+/** A frame of a movement in what he has on, reaching `pad` past its edges. */
+export function moveDrawn(id: string, data: MoveFrames, frame: number, paint: MovePaint, worn: Worn): Drawn {
+  const d = dress(data.frames[frame], data.width, data.height, 'moves', id, frame, worn);
+  return { paths: runsToPaths(d.packed, d.width, data.tones, rampsFor(MATERIALS, paint)), width: d.width, height: d.height, pad: d.pad };
+}
+
+function rampsFor(materials: string[], paint: MovePaint) {
+  return materials.map((name) =>
     name === 'line' ? null : (paint.muscles[name as MuscleGroup] ?? rampFor(name as Paint))
   );
-  return runsToPaths(data.frames[frame], data.width, data.tones, ramps);
 }
